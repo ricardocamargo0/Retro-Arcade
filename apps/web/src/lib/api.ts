@@ -62,6 +62,11 @@ export type MatchHistoryResponse = {
   }
 }
 
+export type PublicProfileResponse = {
+  user: { id: string; displayName: string; createdAt: string }
+  summary: MatchHistoryResponse['summary']
+}
+
 export type PongLeaderboardEntry = {
   rank: number
   points: number

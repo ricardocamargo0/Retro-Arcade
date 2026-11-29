@@ -9,6 +9,8 @@
 - Four starter achievements calculated from persisted statistics.
 - Authenticated endpoint GET /api/matches/me with match history and aggregate statistics.
 - Public Pong leaderboard endpoint GET /api/leaderboards/pong.
+- Public player profiles at GET /api/profiles/:userId, linked from both global leaderboards.
+- Public profiles expose display name, membership date and aggregate game statistics only; email and detailed match history remain private.
 - Global leaderboard screen with Snake personal records and Pong accumulated match points.
 - Loading, error, guest profile and empty-state UI.
 
@@ -25,6 +27,6 @@
 
 1. Persist achievements and build a medal catalog.
 2. Add reliable match outcomes for guest opponents.
-3. Expand player profile with public view and preferences.
+3. Add profile preferences and privacy controls (requires a database migration).
 4. Add automated tests for ranking, statistics and achievements.
 5. Improve reconnect handling and multiplayer match integrity.

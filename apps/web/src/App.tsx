@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { GAME_CATALOG } from '@retro-arcade/shared'
 import { AuthPanel } from './AuthPanel'
 import { ProfilePage } from './ProfilePage'
+import { PublicProfilePage } from './PublicProfilePage'
 import {
   apiRequest,
   type AuthUser,
@@ -44,6 +45,7 @@ function App() {
   const [authOpen, setAuthOpen] = useState(false)
   const [leaderboard, setLeaderboard] = useState<LeaderboardEntry[]>([])
   const [pongLeaderboard, setPongLeaderboard] = useState<PongLeaderboardEntry[]>([])
+  const [selectedProfileId, setSelectedProfileId] = useState<string | null>(null)
 
   useEffect(() => {
     apiRequest<{ user: AuthUser }>('/auth/me')
@@ -96,6 +98,11 @@ function App() {
       }),
     [filter, search],
   )
+
+  const openPublicProfile = (userId: string) => {
+    setSelectedProfileId(userId)
+    setActiveNav('Perfil público')
+  }
 
   const showNotice = (message: string) => {
     setNotice(message)
@@ -493,6 +500,10 @@ function App() {
           <ProfilePage user={user} onLogin={() => setAuthOpen(true)} />
         )}
 
+        {activeNav === 'Perfil público' && selectedProfileId && (
+          <PublicProfilePage userId={selectedProfileId} onBack={() => setActiveNav('Ranking')} />
+        )}
+
         {activeNav === 'Ranking' && (
           <section className="ranking-page page-section" id="ranking">
             <div className="section-heading">
@@ -522,7 +533,13 @@ function App() {
                     {leaderboard.map((entry) => (
                       <li key={entry.user.id}>
                         <span>
-                          <b>#{entry.rank}</b> {entry.user.displayName}
+                          <b>#{entry.rank}</b>
+                          <button
+                            className="ranking-player-link"
+                            onClick={() => openPublicProfile(entry.user.id)}
+                          >
+                            {entry.user.displayName}
+                          </button>
                         </span>
                         <strong>{entry.score.toLocaleString('pt-BR')}</strong>
                       </li>
@@ -545,7 +562,13 @@ function App() {
                     {pongLeaderboard.map((entry) => (
                       <li key={entry.user.id}>
                         <span>
-                          <b>#{entry.rank}</b> {entry.user.displayName}
+                          <b>#{entry.rank}</b>
+                          <button
+                            className="ranking-player-link"
+                            onClick={() => openPublicProfile(entry.user.id)}
+                          >
+                            {entry.user.displayName}
+                          </button>
                           <small>{entry.matches} partidas</small>
                         </span>
                         <strong>{entry.points.toLocaleString('pt-BR')}</strong>

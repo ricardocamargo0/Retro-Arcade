@@ -5,5 +5,5 @@
 - [x] Phase 2 - Snake, Pong and first playable game loop.
 - [x] Phase 3 - authentication, persistence and records (validated on Render + Neon PostgreSQL).
 - [ ] Phase 4 - public/private rooms, authoritative Pong, rematch and persistence for authenticated matches implemented; reconnect and hardening remain.
-- [ ] Phase 5 - player profile, match history, starter achievements and global Snake/Pong leaderboards implemented; persistent achievements and public profiles remain.
+- [ ] Phase 5 - player profile, match history, starter achievements, global Snake/Pong leaderboards and public player profiles implemented; persistent achievements and profile preferences remain.
 - [ ] Phase 6 - load tests, accessibility, security and release.

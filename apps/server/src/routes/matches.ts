@@ -5,6 +5,39 @@ import { requireDatabase } from '../middleware/require-database.js'
 
 const router = Router()
 
+router.get('/profiles/:userId', requireDatabase, async (request, response) => {
+  const userId = request.params.userId
+  if (typeof userId !== 'string') {
+    response.status(400).json({ error: 'Identificador inválido.', code: 'INVALID_PROFILE_ID' })
+    return
+  }
+
+  const user = await prisma.user.findUnique({
+    where: { id: userId },
+    select: { id: true, displayName: true, createdAt: true },
+  })
+  if (!user) {
+    response.status(404).json({ error: 'Jogador não encontrado.', code: 'PROFILE_NOT_FOUND' })
+    return
+  }
+
+  const aggregate = await prisma.matchPlayer.aggregate({
+    where: { userId: user.id, match: { status: 'finished' } },
+    _count: { _all: true },
+    _sum: { score: true },
+    _max: { score: true },
+  })
+
+  response.json({
+    user,
+    summary: {
+      totalMatches: aggregate._count._all,
+      totalPoints: aggregate._sum.score ?? 0,
+      bestScore: aggregate._max.score ?? 0,
+    },
+  })
+})
+
 router.get('/leaderboards/pong', requireDatabase, async (_request, response) => {
   const game = await prisma.game.findUnique({
     where: { slug: 'pong' },
