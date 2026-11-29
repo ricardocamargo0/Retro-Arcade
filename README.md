@@ -12,6 +12,7 @@ Uma plataforma de jogos retrô para navegador, com interface responsiva, partida
 - Cadastro e login de usuários.
 - Ranking global de Snake para pontua��es salvas.
 - Hist�rico de at� 20 partidas de Pong online para usu�rios autenticados, dispon�vel pela API no endpoint /api/matches/me.
+- Perfil do jogador com estatísticas de partidas, pontuação acumulada e conquistas iniciais (Fase 5 em andamento).
 - Navegação interna entre as seções, sem recarregar a página.
 - Layout adaptado para desktop e dispositivos móveis.
 
@@ -128,6 +129,7 @@ O endpoint `/api/health` permite verificar a disponibilidade da API e a conexão
 - [Roadmap](docs/ROADMAP.md)
 - [Fase 3](docs/PHASE-3.md)
 - [Fase 4 — Salas e multiplayer online](docs/PHASE-4.md)
+- [Fase 5 — Perfil, rankings e conquistas](docs/PHASE-5.md)
 
 ## Próximos passos
 

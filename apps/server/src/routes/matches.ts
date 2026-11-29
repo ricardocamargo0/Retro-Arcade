@@ -6,21 +6,30 @@ import { requireDatabase } from '../middleware/require-database.js'
 const router = Router()
 
 router.get('/matches/me', requireDatabase, requireAuth, async (request, response) => {
-  const entries = await prisma.matchPlayer.findMany({
-    where: { userId: request.userId! },
-    orderBy: { match: { startedAt: 'desc' } },
-    take: 20,
-    include: {
-      match: {
-        include: {
-          game: { select: { slug: true, title: true } },
-          players: {
-            include: { user: { select: { id: true, displayName: true } } },
+  const userId = request.userId!
+  const [entries, aggregate] = await Promise.all([
+    prisma.matchPlayer.findMany({
+      where: { userId },
+      orderBy: { match: { startedAt: 'desc' } },
+      take: 20,
+      include: {
+        match: {
+          include: {
+            game: { select: { slug: true, title: true } },
+            players: {
+              include: { user: { select: { id: true, displayName: true } } },
+            },
           },
         },
       },
-    },
-  })
+    }),
+    prisma.matchPlayer.aggregate({
+      where: { userId },
+      _count: { _all: true },
+      _sum: { score: true },
+      _max: { score: true },
+    }),
+  ])
 
   response.json({
     entries: entries.map(({ score, match }) => ({
@@ -35,6 +44,11 @@ router.get('/matches/me', requireDatabase, requireAuth, async (request, response
         score: player.score,
       })),
     })),
+    summary: {
+      totalMatches: aggregate._count._all,
+      totalPoints: aggregate._sum.score ?? 0,
+      bestScore: aggregate._max.score ?? 0,
+    },
   })
 })
 

@@ -12,7 +12,7 @@ export class ApiError extends Error {
 }
 
 export async function apiRequest<T>(path: string, options: RequestInit = {}): Promise<T> {
-  const response = await fetch(`${API_BASE}/api${path}`, {
+  const response = await fetch(API_BASE + '/api' + path, {
     ...options,
     credentials: 'include',
     headers: { 'Content-Type': 'application/json', ...options.headers },
@@ -41,4 +41,23 @@ export type LeaderboardEntry = {
   score: number
   achievedAt: string
   user: { id: string; displayName: string }
+}
+
+export type MatchHistoryEntry = {
+  id: string
+  game: string
+  title: string
+  score: number
+  startedAt: string
+  endedAt: string | null
+  players: { user: { id: string; displayName: string }; score: number }[]
+}
+
+export type MatchHistoryResponse = {
+  entries: MatchHistoryEntry[]
+  summary: {
+    totalMatches: number
+    totalPoints: number
+    bestScore: number
+  }
 }

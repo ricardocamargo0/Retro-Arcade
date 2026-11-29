@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { GAME_CATALOG } from '@retro-arcade/shared'
 import { AuthPanel } from './AuthPanel'
+import { ProfilePage } from './ProfilePage'
 import { apiRequest, type AuthUser, type LeaderboardEntry } from './lib/api'
 import { SnakeGame } from './games/SnakeGame'
 import { PongGame } from './games/PongGame'
@@ -138,6 +139,7 @@ function App() {
             ['▦', 'Explorar jogos', '#jogos'],
             ['◉', 'Multiplayer', '#multiplayer'],
             ['♜', 'Ranking', '#ranking'],
+            ['♙', 'Meu perfil', '#perfil'],
           ].map(([icon, label, href]) => (
             <a
               key={label}
@@ -234,6 +236,16 @@ function App() {
             }}
           >
             ♜ <span>Ranking</span>
+          </a>
+          <a
+            href="#perfil"
+            className={activeNav === 'Meu perfil' ? 'active' : ''}
+            onClick={(event) => {
+              event.preventDefault()
+              setActiveNav('Meu perfil')
+            }}
+          >
+            ♙ <span>Perfil</span>
           </a>
         </nav>
 
@@ -466,6 +478,10 @@ function App() {
               </div>
             </div>
           </section>
+        )}
+
+        {activeNav === 'Meu perfil' && (
+          <ProfilePage user={user} onLogin={() => setAuthOpen(true)} />
         )}
 
         {activeNav === 'Ranking' && (
