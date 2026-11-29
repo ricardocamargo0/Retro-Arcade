@@ -63,7 +63,7 @@ router.get('/me', requireDatabase, requireAuth, async (request, response) => {
   })
 })
 
-router.post('/', scoreLimiter, requireDatabase, requireAuth, async (request, response) => {
+router.post('/scores', scoreLimiter, requireDatabase, requireAuth, async (request, response) => {
   const parsed = scoreSchema.safeParse(request.body)
   if (!parsed.success) {
     response.status(400).json({ error: 'Pontuação ou jogo inválido.', code: 'INVALID_INPUT' })
