@@ -4,6 +4,7 @@ import cookieParser from 'cookie-parser'
 import express from 'express'
 import helmet from 'helmet'
 import { createServer } from 'node:http'
+import { createHmac } from 'node:crypto'
 import { Server } from 'socket.io'
 import authRoutes from './routes/auth.js'
 import scoreRoutes from './routes/scores.js'
@@ -11,7 +12,6 @@ import matchRoutes from './routes/matches.js'
 import friendRoutes from './routes/friends.js'
 import { connectDatabase, databaseStatus, prisma } from './lib/prisma.js'
 import { roomManager } from './multiplayer/room-manager.js'
-import { PongEngine } from './multiplayer/pong-engine.js'
 import { SESSION_COOKIE, readSessionToken } from './lib/session.js'
 
 const app = express()
@@ -49,6 +49,22 @@ app.get('/api/health', (_request, response) => {
   })
 })
 
+app.get('/api/multiplayer/ice-servers', (_request, response) => {
+  response.set('Cache-Control', 'no-store')
+  const iceServers: Array<Record<string, unknown>> = [{ urls: 'stun:stun.l.google.com:19302' }]
+  const turnUrls = (process.env.TURN_URLS ?? '')
+    .split(',')
+    .map((url) => url.trim())
+    .filter(Boolean)
+  const sharedSecret = process.env.TURN_SHARED_SECRET
+  if (turnUrls.length && sharedSecret) {
+    const expiresAt = Math.floor(Date.now() / 1000) + 60 * 60
+    const username = `${expiresAt}:retro-arcade`
+    const credential = createHmac('sha1', sharedSecret).update(username).digest('base64')
+    iceServers.push({ urls: turnUrls, username, credential })
+  }
+  response.json({ iceServers })
+})
 app.use('/api/auth', authRoutes)
 app.use('/api', scoreRoutes)
 app.use('/api', matchRoutes)
@@ -78,35 +94,40 @@ io.use((socket, next) => {
   }
   next()
 })
-const pongEngine = new PongEngine(io, async (roomId, snapshot, startedAt) => {
-  const room = roomManager.getRoomById(roomId)
-  if (!room) {
-    console.warn('[multiplayer/match-save] Sala não encontrada ao finalizar a partida.')
-    return
-  }
+type PongSnapshot = {
+  score: { top: number; bottom: number }
+  status: 'over'
+  winner: 'top' | 'bottom'
+}
 
+const matchReady = new Map<string, Set<string>>()
+const rematchVotes = new Map<string, Set<string>>()
+const matchStartedAt = new Map<string, Date>()
+const matchResults = new Map<string, Map<string, PongSnapshot>>()
+const savedMatches = new Set<string>()
+const savingMatches = new Set<string>()
+
+async function persistPongResult(roomId: string, snapshot: PongSnapshot): Promise<void> {
+  if (savedMatches.has(roomId) || savingMatches.has(roomId)) return
+  const room = roomManager.getRoomById(roomId)
+  if (!room) return
   const participants = [...room.players.values()]
   const authenticatedPlayers = participants.filter((player) => player.userId)
   if (authenticatedPlayers.length === 0) {
-    console.info(
-      '[multiplayer/match-save] Partida sem jogadores autenticados; histórico não registrado.',
-    )
+    savedMatches.add(roomId)
     io.to(roomId).emit('pong:match:save-skipped')
     return
   }
   if (databaseStatus !== 'connected') {
-    console.error('[multiplayer/match-save] Banco indisponível; partida não registrada.')
     io.to(roomId).emit('pong:match:save-error')
     return
   }
 
+  const startedAt = matchStartedAt.get(roomId) ?? new Date()
+  savingMatches.add(roomId)
   try {
-    const game = await prisma.game.findUnique({
-      where: { slug: 'pong' },
-      select: { id: true },
-    })
+    const game = await prisma.game.findUnique({ where: { slug: 'pong' }, select: { id: true } })
     if (!game) throw new Error('Jogo Pong não cadastrado no banco.')
-
     const savedMatch = await prisma.match.create({
       data: {
         gameId: game.id,
@@ -129,19 +150,16 @@ const pongEngine = new PongEngine(io, async (roomId, snapshot, startedAt) => {
       },
       select: { id: true },
     })
-    console.info(
-      '[multiplayer/match-save] Partida registrada:',
-      savedMatch.id,
-      'jogadores autenticados:',
-      authenticatedPlayers.length,
-    )
+    console.info('[multiplayer/match-save] Resultado P2P registrado:', savedMatch.id)
+    savedMatches.add(roomId)
     io.to(roomId).emit('pong:match:saved')
   } catch (error) {
-    console.error('[multiplayer/match-save] Falha ao registrar partida:', error)
+    console.error('[multiplayer/match-save] Falha ao registrar resultado P2P:', error)
     io.to(roomId).emit('pong:match:save-error')
+  } finally {
+    savingMatches.delete(roomId)
   }
-})
-
+}
 function roomSnapshot(roomId: string) {
   const room = roomManager.getRoomById(roomId)
   if (!room) return { room: null, players: [] }
@@ -232,7 +250,12 @@ io.on('connection', (socket) => {
       try {
         const previousRoom = roomManager.getRoomBySocket(socket.id)
         if (previousRoom) {
-          pongEngine.stop(previousRoom.id)
+          matchReady.delete(previousRoom.id)
+          rematchVotes.delete(previousRoom.id)
+          matchStartedAt.delete(previousRoom.id)
+          matchResults.delete(previousRoom.id)
+          savedMatches.delete(previousRoom.id)
+          socket.to(previousRoom.id).emit('peer:disconnected')
           roomManager.leaveRoom(socket.id)
           socket.leave(previousRoom.id)
           publishRoom(previousRoom.id)
@@ -264,7 +287,12 @@ io.on('connection', (socket) => {
       try {
         const previousRoom = roomManager.getRoomBySocket(socket.id)
         if (previousRoom) {
-          pongEngine.stop(previousRoom.id)
+          matchReady.delete(previousRoom.id)
+          rematchVotes.delete(previousRoom.id)
+          matchStartedAt.delete(previousRoom.id)
+          matchResults.delete(previousRoom.id)
+          savedMatches.delete(previousRoom.id)
+          socket.to(previousRoom.id).emit('peer:disconnected')
           roomManager.leaveRoom(socket.id)
           socket.leave(previousRoom.id)
           publishRoom(previousRoom.id)
@@ -276,10 +304,6 @@ io.on('connection', (socket) => {
           socket.data.userId as string | undefined,
         )
         socket.join(result.room.id)
-        if (result.room.currentPlayers === 2) {
-          const room = roomManager.getRoomById(result.room.id)
-          if (room) pongEngine.start(room)
-        }
         acknowledge?.({ ok: true, ...result })
         socket.emit('room:joined', { ...result })
         publishRoom(result.room.id)
@@ -292,41 +316,128 @@ io.on('connection', (socket) => {
   )
 
   socket.on('room:leave', () => {
-    const currentRoom = roomManager.getRoomBySocket(socket.id)
-    if (currentRoom) pongEngine.stop(currentRoom.id)
     const room = roomManager.leaveRoom(socket.id)
     if (!room) return
+    matchReady.delete(room.id)
+    rematchVotes.delete(room.id)
+    matchStartedAt.delete(room.id)
+    matchResults.delete(room.id)
+    savedMatches.delete(room.id)
+    socket.to(room.id).emit('peer:disconnected')
     socket.leave(room.id)
     publishRoom(room.id)
     publishPublicRooms()
   })
 
+  socket.on('peer:signal', (signal: unknown) => {
+    const room = roomManager.getRoomBySocket(socket.id)
+    if (!room || room.players.size !== 2) return
+    try {
+      if (JSON.stringify(signal).length > 16_000) return
+    } catch {
+      return
+    }
+    socket.to(room.id).emit('peer:signal', { from: socket.id, signal })
+  })
+
   socket.on('pong:ready', () => {
     const room = roomManager.getRoomBySocket(socket.id)
-    const player = room?.players.get(socket.id)
-    if (!room || !player || room.status !== 'playing') return
-    pongEngine.setReady(room.id, player)
+    if (!room || room.players.size !== 2) return
+    const ready = matchReady.get(room.id) ?? new Set<string>()
+    ready.add(socket.id)
+    matchReady.set(room.id, ready)
+    if (ready.size === 2) {
+      matchReady.delete(room.id)
+      matchStartedAt.set(room.id, new Date())
+      matchResults.delete(room.id)
+      savedMatches.delete(room.id)
+      io.to(room.id).emit('pong:start')
+    }
   })
 
   socket.on('pong:rematch', () => {
     const room = roomManager.getRoomBySocket(socket.id)
-    const player = room?.players.get(socket.id)
-    if (!room || !player || room.players.size !== 2) return
-    pongEngine.requestRematch(room.id, player)
-  })
-  socket.on('pong:input', (payload: { direction?: unknown } = {}) => {
-    const room = roomManager.getRoomBySocket(socket.id)
-    const player = room?.players.get(socket.id)
-    if (!room || !player || room.status !== 'playing') return
-    const direction = payload.direction === -1 || payload.direction === 1 ? payload.direction : 0
-    pongEngine.setInput(room.id, player, direction)
+    if (!room || room.players.size !== 2) return
+    const votes = rematchVotes.get(room.id) ?? new Set<string>()
+    votes.add(socket.id)
+    rematchVotes.set(room.id, votes)
+    io.to(room.id).emit('pong:rematch:update', {
+      readySides: [...votes].map((id) =>
+        room.players.get(id)?.side === 'left' ? 'top' : 'bottom',
+      ),
+      required: 2,
+    })
+    if (votes.size !== 2) return
+    rematchVotes.delete(room.id)
+    matchStartedAt.set(room.id, new Date())
+    matchResults.delete(room.id)
+    savedMatches.delete(room.id)
+    io.to(room.id).emit('pong:rematch:start')
+    io.to(room.id).emit('pong:rematch:update', { readySides: [], required: 2 })
   })
 
+  socket.on('pong:exit', () => {
+    const room = roomManager.getRoomBySocket(socket.id)
+    if (!room) return
+    matchReady.delete(room.id)
+    rematchVotes.delete(room.id)
+    socket.to(room.id).emit('pong:exit')
+  })
+  socket.on(
+    'pong:result',
+    async (payload: { score?: { top?: unknown; bottom?: unknown }; winner?: unknown } = {}) => {
+      const room = roomManager.getRoomBySocket(socket.id)
+      if (!room || room.players.size !== 2 || savedMatches.has(room.id)) return
+      const top = payload.score?.top
+      const bottom = payload.score?.bottom
+      const winner = payload.winner
+      if (
+        !Number.isInteger(top) ||
+        !Number.isInteger(bottom) ||
+        (top as number) < 0 ||
+        (bottom as number) < 0 ||
+        (top as number) > 7 ||
+        (bottom as number) > 7 ||
+        Math.max(top as number, bottom as number) !== 7 ||
+        Math.min(top as number, bottom as number) >= 7 ||
+        winner !== ((top as number) > (bottom as number) ? 'top' : 'bottom')
+      )
+        return
+      const result: PongSnapshot = {
+        score: { top: top as number, bottom: bottom as number },
+        status: 'over',
+        winner: winner as 'top' | 'bottom',
+      }
+      const submissions = matchResults.get(room.id) ?? new Map<string, PongSnapshot>()
+      submissions.set(socket.id, result)
+      matchResults.set(room.id, submissions)
+      if (submissions.size !== 2) {
+        socket.emit('pong:result:pending')
+        return
+      }
+      const reports = [...submissions.values()]
+      if (
+        reports[0].score.top !== reports[1].score.top ||
+        reports[0].score.bottom !== reports[1].score.bottom ||
+        reports[0].winner !== reports[1].winner
+      ) {
+        io.to(room.id).emit('pong:match:save-error')
+        console.warn('[multiplayer/match-save] Resultados P2P divergentes; partida não registrada.')
+        return
+      }
+      await persistPongResult(room.id, reports[0])
+    },
+  )
+
   socket.on('disconnect', () => {
-    const currentRoom = roomManager.getRoomBySocket(socket.id)
-    if (currentRoom) pongEngine.stop(currentRoom.id)
     const room = roomManager.leaveRoom(socket.id)
     if (!room) return
+    matchReady.delete(room.id)
+    rematchVotes.delete(room.id)
+    matchStartedAt.delete(room.id)
+    matchResults.delete(room.id)
+    savedMatches.delete(room.id)
+    io.to(room.id).emit('peer:disconnected')
     publishRoom(room.id)
     publishPublicRooms()
   })

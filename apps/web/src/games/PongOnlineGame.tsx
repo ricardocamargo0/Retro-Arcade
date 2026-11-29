@@ -1,11 +1,16 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import type { Socket } from 'socket.io-client'
+import { PeerSession, type PeerMessage, type PeerSignal } from '../multiplayer/PeerSession'
 
 const WIDTH = 420
 const HEIGHT = 800
 const PADDLE_WIDTH = 92
 const PADDLE_HEIGHT = 12
 const PADDLE_SPEED = 7
+const BALL_RADIUS = 8
+const WIN_SCORE = 7
+
+type PeerStatus = 'connecting' | 'connected' | 'disconnected' | 'failed'
 
 type PongSnapshot = {
   ballX: number
@@ -17,7 +22,22 @@ type PongSnapshot = {
   winner: 'top' | 'bottom' | null
 }
 
-type RematchUpdate = { readySides: Array<'top' | 'bottom'> }
+type PongPeerMessage =
+  | (PeerMessage & { type: 'input'; direction: -1 | 0 | 1 })
+  | (PeerMessage & { type: 'snapshot'; snapshot: PongSnapshot })
+  | (PeerMessage & { type: 'match:end'; snapshot: PongSnapshot })
+
+function initialSnapshot(): PongSnapshot {
+  return {
+    ballX: WIDTH / 2,
+    ballY: HEIGHT / 2,
+    topX: WIDTH / 2 - PADDLE_WIDTH / 2,
+    bottomX: WIDTH / 2 - PADDLE_WIDTH / 2,
+    score: { top: 0, bottom: 0 },
+    status: 'waiting',
+    winner: null,
+  }
+}
 
 export function PongOnlineGame({
   socket,
@@ -31,96 +51,265 @@ export function PongOnlineGame({
   onExit: () => void
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
-  const snapshotRef = useRef<PongSnapshot | null>(null)
-  const authoritativePaddleX = useRef<number | null>(null)
-  const renderedPaddleX = useRef<number | null>(null)
-  const previousFrameAt = useRef(0)
+  const snapshotRef = useRef<PongSnapshot>(initialSnapshot())
+  const sessionRef = useRef<PeerSession<PongPeerMessage> | null>(null)
+  const pendingSignals = useRef<PeerSignal[]>([])
+  const pendingStart = useRef(false)
+  const animationRef = useRef(0)
+  const lastFrameAt = useRef(0)
   const localDirection = useRef<-1 | 0 | 1>(0)
+  const remoteDirection = useRef<-1 | 0 | 1>(0)
   const pressed = useRef(new Set<string>())
-  const [snapshot, setSnapshot] = useState<PongSnapshot | null>(null)
+  const [snapshot, setSnapshot] = useState<PongSnapshot>(initialSnapshot())
+  const [peerStatus, setPeerStatus] = useState<PeerStatus>('connecting')
   const [matchSaveStatus, setMatchSaveStatus] = useState<
     'saving' | 'saved' | 'error' | 'skipped' | null
   >(null)
   const [rematchRequested, setRematchRequested] = useState(false)
   const [rematchVotes, setRematchVotes] = useState(0)
   const mySide = side === 'left' ? 'top' : 'bottom'
+  const isHost = side === 'left'
 
-  useEffect(() => {
-    const update = (next: PongSnapshot) => {
-      const previous = snapshotRef.current
-      snapshotRef.current = next
-      authoritativePaddleX.current = mySide === 'top' ? next.topX : next.bottomX
-      if (renderedPaddleX.current === null) renderedPaddleX.current = authoritativePaddleX.current
-      if (next.status !== 'playing') {
-        localDirection.current = 0
-        pressed.current.clear()
+  const publishSnapshot = useCallback((next: PongSnapshot) => {
+    snapshotRef.current = next
+    setSnapshot(next)
+  }, [])
+
+  const startHostSimulation = useCallback(() => {
+    if (!isHost || !sessionRef.current || animationRef.current) return
+    pendingStart.current = false
+    const state = initialSnapshot()
+    state.status = 'playing'
+    const velocity = { x: Math.random() * 4 - 2, y: Math.random() > 0.5 ? 5 : -5 }
+    localDirection.current = 0
+    remoteDirection.current = 0
+    pressed.current.clear()
+    publishSnapshot(state)
+    setMatchSaveStatus(null)
+    setRematchRequested(false)
+    setRematchVotes(0)
+    lastFrameAt.current = 0
+
+    let frameCount = 0
+    const tick = (timestamp: number) => {
+      if (state.status !== 'playing') {
+        animationRef.current = 0
+        return
+      }
+      const deltaFrames = lastFrameAt.current
+        ? Math.min((timestamp - lastFrameAt.current) / (1000 / 60), 2)
+        : 1
+      lastFrameAt.current = timestamp
+      state.topX = Math.max(
+        0,
+        Math.min(
+          WIDTH - PADDLE_WIDTH,
+          state.topX + localDirection.current * PADDLE_SPEED * deltaFrames,
+        ),
+      )
+      state.bottomX = Math.max(
+        0,
+        Math.min(
+          WIDTH - PADDLE_WIDTH,
+          state.bottomX + remoteDirection.current * PADDLE_SPEED * deltaFrames,
+        ),
+      )
+      state.ballX += velocity.x * deltaFrames
+      state.ballY += velocity.y * deltaFrames
+
+      if (state.ballX <= BALL_RADIUS || state.ballX >= WIDTH - BALL_RADIUS) {
+        velocity.x *= -1
+        state.ballX = Math.max(BALL_RADIUS, Math.min(WIDTH - BALL_RADIUS, state.ballX))
       }
       if (
-        !previous ||
-        previous.status !== next.status ||
-        previous.score.top !== next.score.top ||
-        previous.score.bottom !== next.score.bottom ||
-        previous.winner !== next.winner
+        velocity.y < 0 &&
+        state.ballY - BALL_RADIUS <= 34 &&
+        state.ballY + BALL_RADIUS >= 22 &&
+        state.ballX >= state.topX - BALL_RADIUS &&
+        state.ballX <= state.topX + PADDLE_WIDTH + BALL_RADIUS
       ) {
-        setSnapshot(next)
+        velocity.y = Math.abs(velocity.y) * 1.035
+        velocity.x += (state.ballX - (state.topX + PADDLE_WIDTH / 2)) * 0.08
+        state.ballY = 34 + BALL_RADIUS
       }
-      if (next.status === 'over' && previous?.status !== 'over') {
+      if (
+        velocity.y > 0 &&
+        state.ballY + BALL_RADIUS >= HEIGHT - 34 &&
+        state.ballY - BALL_RADIUS <= HEIGHT - 22 &&
+        state.ballX >= state.bottomX - BALL_RADIUS &&
+        state.ballX <= state.bottomX + PADDLE_WIDTH + BALL_RADIUS
+      ) {
+        velocity.y = -Math.abs(velocity.y) * 1.035
+        velocity.x += (state.ballX - (state.bottomX + PADDLE_WIDTH / 2)) * 0.08
+        state.ballY = HEIGHT - 34 - BALL_RADIUS
+      }
+      if (state.ballY < -BALL_RADIUS) {
+        state.score.bottom += 1
+        state.ballX = WIDTH / 2
+        state.ballY = HEIGHT / 2
+        velocity.x = Math.random() * 4 - 2
+        velocity.y = 5
+      } else if (state.ballY > HEIGHT + BALL_RADIUS) {
+        state.score.top += 1
+        state.ballX = WIDTH / 2
+        state.ballY = HEIGHT / 2
+        velocity.x = Math.random() * 4 - 2
+        velocity.y = -5
+      }
+
+      frameCount += 1
+      if (frameCount % 2 === 0) {
+        sessionRef.current?.sendGame({
+          type: 'snapshot',
+          snapshot: { ...state, score: { ...state.score } },
+        })
+      }
+      if (state.score.top >= WIN_SCORE || state.score.bottom >= WIN_SCORE) {
+        state.status = 'over'
+        state.winner = state.score.top >= WIN_SCORE ? 'top' : 'bottom'
+        const finalState = { ...state, score: { ...state.score } }
+        publishSnapshot(finalState)
         setMatchSaveStatus('saving')
+        sessionRef.current?.sendControl({ type: 'match:end', snapshot: finalState })
+        socket.emit('pong:result', { score: finalState.score, winner: finalState.winner })
+        animationRef.current = 0
+        return
       }
-      if (next.status === 'playing') {
-        setMatchSaveStatus(null)
-        setRematchRequested(false)
-        setRematchVotes(0)
+      if (frameCount % 2 === 0) publishSnapshot({ ...state, score: { ...state.score } })
+      animationRef.current = requestAnimationFrame(tick)
+    }
+    animationRef.current = requestAnimationFrame(tick)
+  }, [isHost, publishSnapshot, socket])
+
+  useEffect(() => {
+    let cancelled = false
+    const handleMessage = (message: PongPeerMessage) => {
+      if (message.type === 'input' && isHost) {
+        remoteDirection.current = message.direction
+      } else if (message.type === 'snapshot' && !isHost) {
+        publishSnapshot(message.snapshot)
+      } else if (message.type === 'match:end' && !isHost) {
+        publishSnapshot(message.snapshot)
+        setMatchSaveStatus('saving')
+        socket.emit('pong:result', {
+          score: message.snapshot.score,
+          winner: message.snapshot.winner,
+        })
       }
     }
-    const updateRematch = (payload: RematchUpdate) => {
+    const handleSignal = (payload: { signal?: PeerSignal }) => {
+      if (!payload.signal) return
+      const session = sessionRef.current
+      if (session) void session.handleSignal(payload.signal).catch(() => setPeerStatus('failed'))
+      else pendingSignals.current.push(payload.signal)
+    }
+    const handleStart = () => {
+      pendingStart.current = true
+      if (isHost) {
+        sessionRef.current?.start()
+        if (sessionRef.current?.isConnected) startHostSimulation()
+      }
+    }
+    const handleRematchStart = () => {
+      pendingStart.current = true
+      if (isHost && sessionRef.current?.isConnected) startHostSimulation()
+      else if (!isHost) publishSnapshot(initialSnapshot())
+    }
+    const handleRematchUpdate = (payload: { readySides: Array<'top' | 'bottom'> }) => {
       setRematchVotes(payload.readySides.length)
       setRematchRequested(payload.readySides.includes(mySide))
     }
-    const markSaved = () => setMatchSaveStatus('saved')
-    const markSaveError = () => setMatchSaveStatus('error')
-    const markSaveSkipped = () => setMatchSaveStatus('skipped')
-    socket.on('pong:state', update)
-    socket.on('pong:rematch:update', updateRematch)
-    socket.on('pong:match:saved', markSaved)
-    socket.on('pong:match:save-error', markSaveError)
-    socket.on('pong:match:save-skipped', markSaveSkipped)
+    const handleSaved = () => setMatchSaveStatus('saved')
+    const handleSaveError = () => setMatchSaveStatus('error')
+    const handleSaveSkipped = () => setMatchSaveStatus('skipped')
+    const handlePeerDisconnected = () => setPeerStatus('disconnected')
+    const handlePeerExit = () => onExit()
+
+    socket.on('peer:signal', handleSignal)
+    socket.on('peer:disconnected', handlePeerDisconnected)
+    socket.on('pong:exit', handlePeerExit)
+    socket.on('pong:start', handleStart)
+    socket.on('pong:rematch:start', handleRematchStart)
+    socket.on('pong:rematch:update', handleRematchUpdate)
+    socket.on('pong:match:saved', handleSaved)
+    socket.on('pong:match:save-error', handleSaveError)
+    socket.on('pong:match:save-skipped', handleSaveSkipped)
+
+    void PeerSession.create<PongPeerMessage>(socket, isHost, handleMessage, (status) => {
+      if (cancelled) return
+      setPeerStatus(status)
+      if (status === 'connected' && pendingStart.current && isHost) startHostSimulation()
+    })
+      .then(async (session) => {
+        if (cancelled) {
+          session.close()
+          return
+        }
+        sessionRef.current = session
+        if (pendingStart.current && isHost) session.start()
+        if (session.isConnected && pendingStart.current && isHost) startHostSimulation()
+        const queued = pendingSignals.current.splice(0)
+        for (const signal of queued) await session.handleSignal(signal)
+      })
+      .catch(() => setPeerStatus('failed'))
+
     socket.emit('pong:ready')
     return () => {
-      socket.off('pong:state', update)
-      socket.off('pong:rematch:update', updateRematch)
-      socket.off('pong:match:saved', markSaved)
-      socket.off('pong:match:save-error', markSaveError)
-      socket.off('pong:match:save-skipped', markSaveSkipped)
-      socket.emit('pong:input', { direction: 0 })
+      cancelled = true
+      socket.off('peer:signal', handleSignal)
+      socket.off('peer:disconnected', handlePeerDisconnected)
+      socket.off('pong:exit', handlePeerExit)
+      socket.off('pong:start', handleStart)
+      socket.off('pong:rematch:start', handleRematchStart)
+      socket.off('pong:rematch:update', handleRematchUpdate)
+      socket.off('pong:match:saved', handleSaved)
+      socket.off('pong:match:save-error', handleSaveError)
+      socket.off('pong:match:save-skipped', handleSaveSkipped)
+      if (animationRef.current) cancelAnimationFrame(animationRef.current)
+      animationRef.current = 0
+      sessionRef.current?.close()
+      sessionRef.current = null
     }
-  }, [socket, mySide])
+    // peerStatus is intentionally read by the start event; the connection callback
+    // also starts the host when the data channels become available.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [socket, isHost, mySide, publishSnapshot, startHostSimulation])
+
+  const sendDirection = useCallback(
+    (direction: -1 | 0 | 1) => {
+      if (isHost) localDirection.current = direction
+      else sessionRef.current?.sendGame({ type: 'input', direction })
+    },
+    [isHost],
+  )
+
+  const exitMatch = () => {
+    socket.emit('pong:exit')
+    onExit()
+  }
 
   useEffect(() => {
-    const sendInput = () => {
+    const sendPressed = () => {
       const left = pressed.current.has('a') || pressed.current.has('arrowleft')
       const right = pressed.current.has('d') || pressed.current.has('arrowright')
-      const direction = left === right ? 0 : left ? -1 : 1
-      localDirection.current = direction
-      socket.emit('pong:input', { direction })
+      sendDirection(left === right ? 0 : left ? -1 : 1)
     }
     const onKeyDown = (event: KeyboardEvent) => {
       const key = event.key.toLowerCase()
       if (!['a', 'd', 'arrowleft', 'arrowright'].includes(key)) return
       event.preventDefault()
       pressed.current.add(key)
-      sendInput()
+      sendPressed()
     }
     const onKeyUp = (event: KeyboardEvent) => {
       const key = event.key.toLowerCase()
       if (!['a', 'd', 'arrowleft', 'arrowright'].includes(key)) return
       pressed.current.delete(key)
-      sendInput()
+      sendPressed()
     }
     const onBlur = () => {
       pressed.current.clear()
-      localDirection.current = 0
-      socket.emit('pong:input', { direction: 0 })
+      sendDirection(0)
     }
     window.addEventListener('keydown', onKeyDown)
     window.addEventListener('keyup', onKeyUp)
@@ -130,33 +319,17 @@ export function PongOnlineGame({
       window.removeEventListener('keyup', onKeyUp)
       window.removeEventListener('blur', onBlur)
       pressed.current.clear()
-      localDirection.current = 0
-      socket.emit('pong:input', { direction: 0 })
+      sendDirection(0)
     }
-  }, [socket])
+  }, [sendDirection])
 
   useEffect(() => {
     const canvas = canvasRef.current
     const context = canvas?.getContext('2d')
     if (!canvas || !context) return
     let frame = 0
-    const draw = (frameAt: number) => {
+    const draw = () => {
       const state = snapshotRef.current
-      const deltaFrames = previousFrameAt.current
-        ? Math.min((frameAt - previousFrameAt.current) / (1000 / 60), 2)
-        : 1
-      previousFrameAt.current = frameAt
-
-      const serverPaddleX = authoritativePaddleX.current
-      if (serverPaddleX !== null) {
-        const currentX = renderedPaddleX.current ?? serverPaddleX
-        const error = serverPaddleX - currentX
-        const correction = localDirection.current === 0 ? 0.28 : 0.12
-        const nextX =
-          currentX + localDirection.current * PADDLE_SPEED * deltaFrames + error * correction
-        renderedPaddleX.current = Math.max(0, Math.min(WIDTH - PADDLE_WIDTH, nextX))
-      }
-      const predictedX = renderedPaddleX.current
       context.clearRect(0, 0, WIDTH, HEIGHT)
       context.fillStyle = '#0b0d17'
       context.fillRect(0, 0, WIDTH, HEIGHT)
@@ -168,58 +341,42 @@ export function PongOnlineGame({
       context.lineTo(WIDTH, HEIGHT / 2)
       context.stroke()
       context.setLineDash([])
-      if (state) {
-        context.shadowBlur = 18
-        context.shadowColor = '#c7ff48'
-        context.fillStyle = '#c7ff48'
-        context.fillRect(
-          mySide === 'top' ? (predictedX ?? state.topX) : state.topX,
-          22,
-          PADDLE_WIDTH,
-          PADDLE_HEIGHT,
-        )
-        context.shadowColor = '#50eaff'
-        context.fillStyle = '#50eaff'
-        context.fillRect(
-          mySide === 'bottom' ? (predictedX ?? state.bottomX) : state.bottomX,
-          HEIGHT - 34,
-          PADDLE_WIDTH,
-          PADDLE_HEIGHT,
-        )
-        context.shadowColor = '#fff'
-        context.fillStyle = '#fff'
-        context.beginPath()
-        context.arc(state.ballX, state.ballY, 8, 0, Math.PI * 2)
-        context.fill()
-        context.shadowBlur = 0
-      }
+      context.shadowBlur = 18
+      context.shadowColor = '#c7ff48'
+      context.fillStyle = '#c7ff48'
+      context.fillRect(state.topX, 22, PADDLE_WIDTH, PADDLE_HEIGHT)
+      context.shadowColor = '#50eaff'
+      context.fillStyle = '#50eaff'
+      context.fillRect(state.bottomX, HEIGHT - 34, PADDLE_WIDTH, PADDLE_HEIGHT)
+      context.shadowColor = '#fff'
+      context.fillStyle = '#fff'
+      context.beginPath()
+      context.arc(state.ballX, state.ballY, BALL_RADIUS, 0, Math.PI * 2)
+      context.fill()
+      context.shadowBlur = 0
       frame = requestAnimationFrame(draw)
     }
     frame = requestAnimationFrame(draw)
-    return () => {
-      cancelAnimationFrame(frame)
-      previousFrameAt.current = 0
-    }
-  }, [mySide])
+    return () => cancelAnimationFrame(frame)
+  }, [])
 
-  const myScore = snapshot?.score[mySide] ?? 0
-  const opponentScore = snapshot?.score[mySide === 'top' ? 'bottom' : 'top'] ?? 0
-  const won = snapshot?.winner === mySide
+  const myScore = snapshot.score[mySide]
+  const opponentScore = snapshot.score[mySide === 'top' ? 'bottom' : 'top']
+  const won = snapshot.winner === mySide
   const setTouchDirection = (direction: -1 | 1 | 0) => {
-    localDirection.current = direction
     if (direction === 0) pressed.current.clear()
     else {
       pressed.current.delete(direction === -1 ? 'd' : 'a')
       pressed.current.add(direction === -1 ? 'a' : 'd')
     }
-    socket.emit('pong:input', { direction })
+    sendDirection(direction)
   }
 
   return (
     <div className="arcade-game pong-game pong-online-game pong-vertical">
       <div className="game-toolbar">
         <div>
-          <span className="eyebrow">MULTIPLAYER / SALA {roomCode}</span>
+          <span className="eyebrow">MULTIPLAYER P2P / SALA {roomCode}</span>
           <h2>
             Pong <small>ONLINE VERTICAL</small>
           </h2>
@@ -241,38 +398,44 @@ export function PongOnlineGame({
           height={HEIGHT}
           aria-label="Partida vertical de Pong online"
         />
-        {(!snapshot || snapshot.status !== 'playing') && (
+        {snapshot.status !== 'playing' && (
           <div className="game-overlay">
             <div className="overlay-panel">
               <span className="eyebrow">
-                {snapshot?.status === 'over' ? 'FIM DA PARTIDA' : 'AGUARDANDO JOGADORES'}
+                {snapshot.status === 'over' ? 'FIM DA PARTIDA' : 'CONEXÃO DIRETA'}
               </span>
               <h3>
-                {snapshot?.status === 'over'
+                {snapshot.status === 'over'
                   ? won
                     ? 'VOCÊ VENCEU!'
                     : 'VOCÊ PERDEU!'
-                  : 'Aguardando o adversário...'}
+                  : peerStatus === 'connected'
+                    ? 'Aguardando início...'
+                    : 'Conectando jogadores...'}
               </h3>
               <p>
-                {snapshot?.status === 'over'
+                {snapshot.status === 'over'
                   ? rematchRequested
                     ? 'Você pediu revanche. Aguardando o adversário (' + rematchVotes + '/2).'
                     : 'Primeiro a marcar 7 pontos vence. Quer jogar outra partida?'
-                  : 'A partida começa quando os dois jogadores estiverem prontos.'}
+                  : peerStatus === 'failed'
+                    ? 'Não foi possível estabelecer a conexão direta. Verifique a rede ou configure um servidor TURN.'
+                    : peerStatus === 'connected'
+                      ? 'Conexão direta estabelecida. A partida começará quando os dois estiverem prontos.'
+                      : 'Negociando uma conexão direta entre os navegadores.'}
               </p>
-              {snapshot?.status === 'over' && matchSaveStatus && (
+              {snapshot.status === 'over' && matchSaveStatus && (
                 <p className="pong-save-status" role="status">
                   {matchSaveStatus === 'saving'
-                    ? 'Registrando resultado no ranking...'
+                    ? 'Aguardando confirmação dos dois jogadores e registro no ranking...'
                     : matchSaveStatus === 'saved'
-                      ? 'Resultado salvo no ranking!'
+                      ? 'Resultado confirmado e salvo no ranking!'
                       : matchSaveStatus === 'skipped'
                         ? 'Resultado não registrado: é necessário pelo menos um jogador conectado à conta.'
-                        : 'Não foi possível salvar o resultado. Tente novamente mais tarde.'}
+                        : 'Os resultados não coincidiram ou não foi possível salvar a partida.'}
                 </p>
               )}
-              {snapshot?.status === 'over' && (
+              {snapshot.status === 'over' && (
                 <button
                   className="button-primary"
                   onClick={() => socket.emit('pong:rematch')}
@@ -281,7 +444,7 @@ export function PongOnlineGame({
                   {rematchRequested ? 'Aguardando adversário...' : 'Jogar novamente'}
                 </button>
               )}
-              <button className="button-secondary" onClick={onExit}>
+              <button className="button-secondary" onClick={exitMatch}>
                 Voltar à sala
               </button>
             </div>
@@ -316,11 +479,11 @@ export function PongOnlineGame({
           <span> A / D ou ← / →</span>
         </div>
         <div className="control-actions">
-          <button onClick={onExit}>← Voltar à sala</button>
+          <button onClick={exitMatch}>← Voltar à sala</button>
         </div>
       </div>
       <p className="pong-note">
-        Partida online vertical, com simulação e pontuação controladas pelo servidor.
+        Jogo e comandos transmitidos diretamente entre os dois navegadores via WebRTC.
       </p>
     </div>
   )
