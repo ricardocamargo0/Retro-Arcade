@@ -6,6 +6,7 @@ import { prisma } from '../lib/prisma.js'
 import {
   clearSessionCookie,
   createSessionToken,
+  createSocketToken,
   SESSION_COOKIE,
   setSessionCookie,
 } from '../lib/session.js'
@@ -108,6 +109,10 @@ router.post('/login', authLimiter, async (request, response) => {
   }
   setSessionCookie(response, createSessionToken(user.id))
   response.json({ user: publicUser(user) })
+})
+
+router.get('/socket-token', requireAuth, (request, response) => {
+  response.json({ token: createSocketToken(request.userId!) })
 })
 
 router.get('/me', requireAuth, async (request, response) => {

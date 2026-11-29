@@ -20,7 +20,7 @@ const SOCKET_URL = (import.meta.env.VITE_API_URL || 'http://localhost:4000').rep
 export function RoomLobby({ playerName, userId }: { playerName: string; userId?: string }) {
   const socketRef = useRef<Socket | null>(null)
   const roomRef = useRef<RoomSummary | null>(null)
-  const authUserIdRef = useRef(userId)
+
   const [connected, setConnected] = useState(false)
   const [rooms, setRooms] = useState<RoomSummary[]>([])
   const [room, setRoom] = useState<RoomSummary | null>(null)
@@ -35,60 +35,76 @@ export function RoomLobby({ playerName, userId }: { playerName: string; userId?:
   const [inviteNotice, setInviteNotice] = useState('')
 
   useEffect(() => {
-    const socket = io(SOCKET_URL, { withCredentials: true, transports: ['websocket', 'polling'] })
-    socketRef.current = socket
-    socket.on('connect', () => {
-      setConnected(true)
-      setError('')
-      socket.emit('room:list')
-    })
-    socket.on('disconnect', () => setConnected(false))
-    socket.on('friend:invite', (invite: FriendInvite) => setIncomingInvite(invite))
-    socket.on('connect_error', () => {
-      setConnected(false)
-      setError('Não foi possível conectar ao servidor multiplayer.')
-    })
-    socket.on('room:list:update', (payload: { rooms: RoomSummary[] }) => {
-      setRooms(payload.rooms ?? [])
-    })
-    socket.on(
-      'room:joined',
-      (payload: { room: RoomSummary; player: { side: 'left' | 'right' } }) => {
+    let cancelled = false
+    let socket: Socket | null = null
+
+    const connect = async () => {
+      const socketToken = userId
+        ? await apiRequest<{ token: string }>('/auth/socket-token')
+            .then((response) => response.token)
+            .catch(() => null)
+        : null
+      if (cancelled) return
+
+      socket = io(SOCKET_URL, {
+        autoConnect: false,
+        withCredentials: true,
+        transports: ['websocket', 'polling'],
+        auth: socketToken ? { token: socketToken } : {},
+      })
+      socketRef.current = socket
+      socket.on('connect', () => {
+        setConnected(true)
+        setError('')
+        socket?.emit('room:list')
+      })
+      socket.on('disconnect', () => setConnected(false))
+      socket.on('friend:invite', (invite: FriendInvite) => setIncomingInvite(invite))
+      socket.on('connect_error', () => {
+        setConnected(false)
+        setError('Não foi possível conectar ao servidor multiplayer.')
+      })
+      socket.on('room:list:update', (payload: { rooms: RoomSummary[] }) => {
+        setRooms(payload.rooms ?? [])
+      })
+      socket.on(
+        'room:joined',
+        (payload: { room: RoomSummary; player: { side: 'left' | 'right' } }) => {
+          roomRef.current = payload.room
+          setRoom(payload.room)
+          setSide(payload.player.side)
+          setError('')
+        },
+      )
+      socket.on('room:updated', (payload: RoomUpdate) => {
+        if (roomRef.current?.currentPlayers === 2 && payload.room?.currentPlayers === 1) {
+          setError('O outro jogador saiu da sala. A partida foi encerrada.')
+        }
         roomRef.current = payload.room
         setRoom(payload.room)
-        setSide(payload.player.side)
-        setError('')
-      },
-    )
-    socket.on('room:updated', (payload: RoomUpdate) => {
-      if (roomRef.current?.currentPlayers === 2 && payload.room?.currentPlayers === 1) {
-        setError('O outro jogador saiu da sala. A partida foi encerrada.')
-      }
-      roomRef.current = payload.room
-      setRoom(payload.room)
-      const currentPlayer = payload.players?.find((player) => player.socketId === socket.id)
-      if (currentPlayer) setSide(currentPlayer.side)
-      setPlayers(payload.players ?? [])
-      if (payload.room?.currentPlayers !== 2) setMatchOpen(false)
-    })
-    return () => {
-      socket.removeAllListeners()
-      socket.disconnect()
-      socketRef.current = null
+        const currentPlayer = payload.players?.find((player) => player.socketId === socket?.id)
+        if (currentPlayer) setSide(currentPlayer.side)
+        setPlayers(payload.players ?? [])
+        if (payload.room?.currentPlayers !== 2) setMatchOpen(false)
+      })
+      socket.connect()
     }
-  }, [])
+
+    void connect()
+    return () => {
+      cancelled = true
+      socket?.removeAllListeners()
+      socket?.disconnect()
+      if (socketRef.current === socket) socketRef.current = null
+      setConnected(false)
+    }
+  }, [userId])
 
   useEffect(() => {
-    const socket = socketRef.current
-    if (socket && authUserIdRef.current !== userId) {
-      authUserIdRef.current = userId
-      socket.disconnect()
-      socket.connect()
-      roomRef.current = null
-      setRoom(null)
-      setPlayers([])
-      setMatchOpen(false)
-    }
+    roomRef.current = null
+    setRoom(null)
+    setPlayers([])
+    setMatchOpen(false)
     if (!userId) {
       setFriends([])
       return

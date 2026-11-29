@@ -15,6 +15,13 @@ export function createSessionToken(userId: string): string {
   return jwt.sign({ sub: userId }, secret(), { expiresIn: '7d', issuer: 'retro-arcade' })
 }
 
+export function createSocketToken(userId: string): string {
+  return jwt.sign({ sub: userId, purpose: 'socket' }, secret(), {
+    expiresIn: '10m',
+    issuer: 'retro-arcade',
+  })
+}
+
 export function readSessionToken(token: string): string | null {
   try {
     const payload = jwt.verify(token, secret(), { issuer: 'retro-arcade' })

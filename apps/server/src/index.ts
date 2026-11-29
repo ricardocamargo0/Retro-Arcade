@@ -56,12 +56,18 @@ app.use('/api', friendRoutes)
 
 const io = new Server(httpServer, { cors: corsOptions })
 io.use((socket, next) => {
+  const socketToken = socket.handshake.auth?.token
+  if (typeof socketToken === 'string') {
+    const userId = readSessionToken(socketToken)
+    if (userId) socket.data.userId = userId
+  }
+
   const cookieHeader = socket.handshake.headers.cookie
   const sessionCookie = cookieHeader
     ?.split(';')
     .map((part) => part.trim())
     .find((part) => part.startsWith(SESSION_COOKIE + '='))
-  if (sessionCookie) {
+  if (!socket.data.userId && sessionCookie) {
     try {
       const token = decodeURIComponent(sessionCookie.slice(SESSION_COOKIE.length + 1))
       const userId = readSessionToken(token)
