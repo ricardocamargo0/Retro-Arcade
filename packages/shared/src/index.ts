@@ -101,3 +101,4 @@ export const GAME_CATALOG: GameDefinition[] = [
     status: 'planned',
   },
 ]
+export * from './profile-progress.js'

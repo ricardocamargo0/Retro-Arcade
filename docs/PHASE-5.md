@@ -6,7 +6,8 @@
 - Authenticated player identity and account creation date.
 - Match count, accumulated points and best individual score.
 - Last 20 online matches, including opponent when both players have accounts.
-- Four starter achievements calculated from persisted statistics.
+- Four starter achievements calculated from persisted statistics through one shared catalog used by private and public profiles.
+- Automated unit tests for achievement thresholds, locked/unlocked states and immutable statistics (5 tests).
 - Authenticated endpoint GET /api/matches/me with match history and aggregate statistics.
 - Public Pong leaderboard endpoint GET /api/leaderboards/pong.
 - Public player profiles at GET /api/profiles/:userId, linked from both global leaderboards.
@@ -28,5 +29,5 @@
 1. Persist achievements and build a medal catalog.
 2. Add reliable match outcomes for guest opponents.
 3. Add profile preferences and privacy controls (requires a database migration).
-4. Add automated tests for ranking, statistics and achievements.
+4. Add API-level tests for ranking, statistics and public-profile privacy; achievement rules already have unit coverage.
 5. Improve reconnect handling and multiplayer match integrity.

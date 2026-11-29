@@ -17,6 +17,7 @@
     "build": "npm run build --workspace @retro-arcade/shared && npm run build --workspace @retro-arcade/game-engine && npm run build --workspace @retro-arcade/web && npm run build --workspace @retro-arcade/server",
     "typecheck": "npm run build --workspace @retro-arcade/shared && npm run build --workspace @retro-arcade/game-engine && npm run typecheck --workspace @retro-arcade/shared && npm run typecheck --workspace @retro-arcade/game-engine && npm run typecheck --workspace @retro-arcade/web && npm run typecheck --workspace @retro-arcade/server",
     "lint": "npm run lint --workspace @retro-arcade/web && npm run lint --workspace @retro-arcade/server",
+    "test": "npm run test --workspace @retro-arcade/shared",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "db:generate": "npm run prisma:generate --workspace @retro-arcade/server",

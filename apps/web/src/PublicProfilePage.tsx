@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { getProfileAchievements } from '@retro-arcade/shared'
 import { apiRequest, type PublicProfileResponse } from './lib/api'
 
 type Props = {
@@ -32,30 +33,7 @@ export function PublicProfilePage({ userId, onBack }: Props) {
     }
   }, [userId])
 
-  const achievements = profile
-    ? [
-        {
-          icon: '🎮',
-          title: 'Primeira partida',
-          unlocked: profile.summary.totalMatches >= 1,
-        },
-        {
-          icon: '🕹️',
-          title: 'Arcade veterano',
-          unlocked: profile.summary.totalMatches >= 5,
-        },
-        {
-          icon: '💯',
-          title: 'Centenário',
-          unlocked: profile.summary.totalPoints >= 100,
-        },
-        {
-          icon: '🏆',
-          title: 'Pontuação máxima',
-          unlocked: profile.summary.bestScore >= 7,
-        },
-      ]
-    : []
+  const achievements = profile ? getProfileAchievements(profile.summary) : []
 
   return (
     <section className="profile-page page-section">

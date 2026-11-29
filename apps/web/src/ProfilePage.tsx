@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { getProfileAchievements } from '@retro-arcade/shared'
 import {
   apiRequest,
   type AuthUser,
@@ -71,32 +72,9 @@ export function ProfilePage({ user, onLogin }: Props) {
     )
   }
 
-  const achievements = [
-    {
-      icon: '🎮',
-      title: 'Primeira partida',
-      detail: 'Registre sua primeira partida online.',
-      unlocked: (summary?.totalMatches ?? 0) >= 1,
-    },
-    {
-      icon: '🕹️',
-      title: 'Arcade veterano',
-      detail: 'Jogue 5 partidas online.',
-      unlocked: (summary?.totalMatches ?? 0) >= 5,
-    },
-    {
-      icon: '💯',
-      title: 'Centenário',
-      detail: 'Some 100 pontos em partidas.',
-      unlocked: (summary?.totalPoints ?? 0) >= 100,
-    },
-    {
-      icon: '🏆',
-      title: 'Pontuação máxima',
-      detail: 'Alcance 7 pontos em uma partida.',
-      unlocked: (summary?.bestScore ?? 0) >= 7,
-    },
-  ]
+  const achievements = getProfileAchievements(
+    summary ?? { totalMatches: 0, totalPoints: 0, bestScore: 0 },
+  )
 
   return (
     <section className="profile-page page-section">
