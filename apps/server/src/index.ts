@@ -72,17 +72,38 @@ io.use((socket, next) => {
   }
   next()
 })
-const pongEngine = new PongEngine(io, (roomId, snapshot, startedAt) => {
-  if (databaseStatus !== 'connected') return
+const pongEngine = new PongEngine(io, async (roomId, snapshot, startedAt) => {
   const room = roomManager.getRoomById(roomId)
-  if (!room) return
-  const participants = [...room.players.values()]
-  if (!participants.some((player) => player.userId)) return
+  if (!room) {
+    console.warn('[multiplayer/match-save] Sala não encontrada ao finalizar a partida.')
+    return
+  }
 
-  void prisma.match
-    .create({
+  const participants = [...room.players.values()]
+  const authenticatedPlayers = participants.filter((player) => player.userId)
+  if (authenticatedPlayers.length === 0) {
+    console.info(
+      '[multiplayer/match-save] Partida sem jogadores autenticados; histórico não registrado.',
+    )
+    io.to(roomId).emit('pong:match:save-skipped')
+    return
+  }
+  if (databaseStatus !== 'connected') {
+    console.error('[multiplayer/match-save] Banco indisponível; partida não registrada.')
+    io.to(roomId).emit('pong:match:save-error')
+    return
+  }
+
+  try {
+    const game = await prisma.game.findUnique({
+      where: { slug: 'pong' },
+      select: { id: true },
+    })
+    if (!game) throw new Error('Jogo Pong não cadastrado no banco.')
+
+    const savedMatch = await prisma.match.create({
       data: {
-        gameId: 'pong',
+        gameId: game.id,
         status: 'finished',
         startedAt,
         endedAt: new Date(),
@@ -95,8 +116,19 @@ const pongEngine = new PongEngine(io, (roomId, snapshot, startedAt) => {
           })),
         },
       },
+      select: { id: true },
     })
-    .catch((error) => console.error('[multiplayer/match-save]', error))
+    console.info(
+      '[multiplayer/match-save] Partida registrada:',
+      savedMatch.id,
+      'jogadores autenticados:',
+      authenticatedPlayers.length,
+    )
+    io.to(roomId).emit('pong:match:saved')
+  } catch (error) {
+    console.error('[multiplayer/match-save] Falha ao registrar partida:', error)
+    io.to(roomId).emit('pong:match:save-error')
+  }
 })
 
 function roomSnapshot(roomId: string) {

@@ -31,17 +31,43 @@ export function PongOnlineGame({
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const snapshotRef = useRef<PongSnapshot | null>(null)
+  const predictedPaddleX = useRef<number | null>(null)
+  const localDirection = useRef<-1 | 0 | 1>(0)
   const pressed = useRef(new Set<string>())
   const [snapshot, setSnapshot] = useState<PongSnapshot | null>(null)
+  const [matchSaveStatus, setMatchSaveStatus] = useState<
+    'saving' | 'saved' | 'error' | 'skipped' | null
+  >(null)
   const [rematchRequested, setRematchRequested] = useState(false)
   const [rematchVotes, setRematchVotes] = useState(0)
   const mySide = side === 'left' ? 'top' : 'bottom'
 
   useEffect(() => {
     const update = (next: PongSnapshot) => {
+      const previous = snapshotRef.current
       snapshotRef.current = next
-      setSnapshot(next)
+      const authoritativePaddleX = mySide === 'top' ? next.topX : next.bottomX
+      if (
+        predictedPaddleX.current === null ||
+        next.status !== 'playing' ||
+        previous?.status !== 'playing'
+      ) {
+        predictedPaddleX.current = authoritativePaddleX
+      }
+      if (
+        !previous ||
+        previous.status !== next.status ||
+        previous.score.top !== next.score.top ||
+        previous.score.bottom !== next.score.bottom ||
+        previous.winner !== next.winner
+      ) {
+        setSnapshot(next)
+      }
+      if (next.status === 'over' && previous?.status !== 'over') {
+        setMatchSaveStatus('saving')
+      }
       if (next.status === 'playing') {
+        setMatchSaveStatus(null)
         setRematchRequested(false)
         setRematchVotes(0)
       }
@@ -50,12 +76,21 @@ export function PongOnlineGame({
       setRematchVotes(payload.readySides.length)
       setRematchRequested(payload.readySides.includes(mySide))
     }
+    const markSaved = () => setMatchSaveStatus('saved')
+    const markSaveError = () => setMatchSaveStatus('error')
+    const markSaveSkipped = () => setMatchSaveStatus('skipped')
     socket.on('pong:state', update)
     socket.on('pong:rematch:update', updateRematch)
+    socket.on('pong:match:saved', markSaved)
+    socket.on('pong:match:save-error', markSaveError)
+    socket.on('pong:match:save-skipped', markSaveSkipped)
     socket.emit('pong:ready')
     return () => {
       socket.off('pong:state', update)
       socket.off('pong:rematch:update', updateRematch)
+      socket.off('pong:match:saved', markSaved)
+      socket.off('pong:match:save-error', markSaveError)
+      socket.off('pong:match:save-skipped', markSaveSkipped)
       socket.emit('pong:input', { direction: 0 })
     }
   }, [socket, mySide])
@@ -64,7 +99,9 @@ export function PongOnlineGame({
     const sendInput = () => {
       const left = pressed.current.has('a') || pressed.current.has('arrowleft')
       const right = pressed.current.has('d') || pressed.current.has('arrowright')
-      socket.emit('pong:input', { direction: left === right ? 0 : left ? -1 : 1 })
+      const direction = left === right ? 0 : left ? -1 : 1
+      localDirection.current = direction
+      socket.emit('pong:input', { direction })
     }
     const onKeyDown = (event: KeyboardEvent) => {
       const key = event.key.toLowerCase()
@@ -81,6 +118,7 @@ export function PongOnlineGame({
     }
     const onBlur = () => {
       pressed.current.clear()
+      localDirection.current = 0
       socket.emit('pong:input', { direction: 0 })
     }
     window.addEventListener('keydown', onKeyDown)
@@ -91,6 +129,7 @@ export function PongOnlineGame({
       window.removeEventListener('keyup', onKeyUp)
       window.removeEventListener('blur', onBlur)
       pressed.current.clear()
+      localDirection.current = 0
       socket.emit('pong:input', { direction: 0 })
     }
   }, [socket])
@@ -100,8 +139,21 @@ export function PongOnlineGame({
     const context = canvas?.getContext('2d')
     if (!canvas || !context) return
     let frame = 0
-    const draw = () => {
+    let previousFrameAt = performance.now()
+    const draw = (frameAt: number) => {
       const state = snapshotRef.current
+      const delta = Math.min(frameAt - previousFrameAt, 50) / (1000 / 60)
+      previousFrameAt = frameAt
+      if (state) {
+        const authoritativeX = mySide === 'top' ? state.topX : state.bottomX
+        const currentX = predictedPaddleX.current ?? authoritativeX
+        predictedPaddleX.current = Math.max(
+          0,
+          Math.min(WIDTH - PADDLE_WIDTH, currentX + localDirection.current * 7 * delta),
+        )
+        const correction = localDirection.current === 0 ? 0.18 : 0.04
+        predictedPaddleX.current += (authoritativeX - predictedPaddleX.current) * correction
+      }
       context.clearRect(0, 0, WIDTH, HEIGHT)
       context.fillStyle = '#0b0d17'
       context.fillRect(0, 0, WIDTH, HEIGHT)
@@ -117,10 +169,20 @@ export function PongOnlineGame({
         context.shadowBlur = 18
         context.shadowColor = '#c7ff48'
         context.fillStyle = '#c7ff48'
-        context.fillRect(state.topX, 22, PADDLE_WIDTH, PADDLE_HEIGHT)
+        context.fillRect(
+          mySide === 'top' ? (predictedPaddleX.current ?? state.topX) : state.topX,
+          22,
+          PADDLE_WIDTH,
+          PADDLE_HEIGHT,
+        )
         context.shadowColor = '#50eaff'
         context.fillStyle = '#50eaff'
-        context.fillRect(state.bottomX, HEIGHT - 34, PADDLE_WIDTH, PADDLE_HEIGHT)
+        context.fillRect(
+          mySide === 'bottom' ? (predictedPaddleX.current ?? state.bottomX) : state.bottomX,
+          HEIGHT - 34,
+          PADDLE_WIDTH,
+          PADDLE_HEIGHT,
+        )
         context.shadowColor = '#fff'
         context.fillStyle = '#fff'
         context.beginPath()
@@ -132,12 +194,13 @@ export function PongOnlineGame({
     }
     frame = requestAnimationFrame(draw)
     return () => cancelAnimationFrame(frame)
-  }, [])
+  }, [mySide])
 
   const myScore = snapshot?.score[mySide] ?? 0
   const opponentScore = snapshot?.score[mySide === 'top' ? 'bottom' : 'top'] ?? 0
   const won = snapshot?.winner === mySide
   const setTouchDirection = (direction: -1 | 1 | 0) => {
+    localDirection.current = direction
     if (direction === 0) pressed.current.clear()
     else {
       pressed.current.delete(direction === -1 ? 'd' : 'a')
@@ -192,6 +255,17 @@ export function PongOnlineGame({
                     : 'Primeiro a marcar 7 pontos vence. Quer jogar outra partida?'
                   : 'A partida começa quando os dois jogadores estiverem prontos.'}
               </p>
+              {snapshot?.status === 'over' && matchSaveStatus && (
+                <p className="pong-save-status" role="status">
+                  {matchSaveStatus === 'saving'
+                    ? 'Registrando resultado no ranking...'
+                    : matchSaveStatus === 'saved'
+                      ? 'Resultado salvo no ranking!'
+                      : matchSaveStatus === 'skipped'
+                        ? 'Resultado não registrado: é necessário pelo menos um jogador conectado à conta.'
+                        : 'Não foi possível salvar o resultado. Tente novamente mais tarde.'}
+                </p>
+              )}
               {snapshot?.status === 'over' && (
                 <button
                   className="button-primary"

@@ -60,6 +60,13 @@ function App() {
       .catch(() => setPongLeaderboard([]))
   }, [])
 
+  useEffect(() => {
+    if (activeNav !== 'Ranking') return
+    apiRequest<{ entries: PongLeaderboardEntry[] }>('/leaderboards/pong')
+      .then((result) => setPongLeaderboard(result.entries))
+      .catch(() => setPongLeaderboard([]))
+  }, [activeNav])
+
   const saveSnakeScore = async (score: number) => {
     if (!user) {
       showNotice(
