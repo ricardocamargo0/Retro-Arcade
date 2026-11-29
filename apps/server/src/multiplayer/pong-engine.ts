@@ -180,9 +180,13 @@ export class PongEngine {
       state.winner = state.score.top >= WIN_SCORE ? 'top' : 'bottom'
       if (match.timer) clearInterval(match.timer)
     }
-    this.io.to(roomId).emit('pong:state', { ...state, score: { ...state.score } })
+    const snapshot = { ...state, score: { ...state.score } }
+    const roomChannel = this.io.to(roomId)
     if (state.status === 'over') {
-      this.onMatchFinished?.(roomId, { ...state, score: { ...state.score } }, match.startedAt)
+      roomChannel.emit('pong:state', snapshot)
+      this.onMatchFinished?.(roomId, snapshot, match.startedAt)
+    } else {
+      roomChannel.volatile.emit('pong:state', snapshot)
     }
   }
 
