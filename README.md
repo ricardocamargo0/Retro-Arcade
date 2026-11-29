@@ -7,10 +7,11 @@ Uma plataforma de jogos retrô para navegador, com interface responsiva, partida
 - Catálogo com oito jogos planejados, busca e filtros por modo de jogo.
 - **Snake:** jogo solo com recorde local e envio de pontuação para o ranking quando o jogador está autenticado.
 - **Pong local:** escolha entre jogar contra o bot ou contra outra pessoa no mesmo dispositivo.
-- **Pong online:** crie salas públicas ou privadas, entre por código e jogue com outra pessoa em tempo real.
-- Lobby multiplayer com lista de salas públicas, limite de dois jogadores por sala e código de convite para salas privadas.
+- **Pong online:** crie salas p�blicas ou privadas, entre por c�digo e jogue com outra pessoa em tempo real; ap�s a partida, ambos podem concordar em jogar uma revanche.
+- Lobby multiplayer com lista de salas p�blicas, limite de dois jogadores por sala, c�digo de convite para salas privadas e aviso quando o advers�rio abandona a partida.
 - Cadastro e login de usuários.
-- Ranking global de Snake para pontuações salvas.
+- Ranking global de Snake para pontua��es salvas.
+- Hist�rico de at� 20 partidas de Pong online para usu�rios autenticados, dispon�vel pela API no endpoint /api/matches/me.
 - Navegação interna entre as seções, sem recarregar a página.
 - Layout adaptado para desktop e dispositivos móveis.
 
@@ -47,14 +48,14 @@ cp .env.example .env
 
 Preencha pelo menos:
 
-| Variável | Descrição |
-| --- | --- |
-| `PORT` | Porta da API (padrão: `4000`). |
-| `CLIENT_ORIGIN` | Origem permitida do frontend (local: `http://localhost:5174`). |
-| `DATABASE_URL` | URL de conexão do PostgreSQL. |
-| `DIRECT_URL` | Conexão direta do PostgreSQL, quando exigida pelo provedor/migrações. |
-| `JWT_SECRET` | Segredo forte para assinatura dos tokens. |
-| `VITE_API_URL` | URL pública da API; deixe vazia no desenvolvimento local com proxy do Vite. |
+| Variável        | Descrição                                                                   |
+| --------------- | --------------------------------------------------------------------------- |
+| `PORT`          | Porta da API (padrão: `4000`).                                              |
+| `CLIENT_ORIGIN` | Origem permitida do frontend (local: `http://localhost:5174`).              |
+| `DATABASE_URL`  | URL de conexão do PostgreSQL.                                               |
+| `DIRECT_URL`    | Conexão direta do PostgreSQL, quando exigida pelo provedor/migrações.       |
+| `JWT_SECRET`    | Segredo forte para assinatura dos tokens.                                   |
+| `VITE_API_URL`  | URL pública da API; deixe vazia no desenvolvimento local com proxy do Vite. |
 
 Não compartilhe nem versione arquivos `.env` com credenciais reais.
 
@@ -81,15 +82,15 @@ npm run dev:server
 
 ## Scripts úteis
 
-| Comando | Finalidade |
-| --- | --- |
-| `npm run build` | Compila os pacotes compartilhados, frontend e API. |
-| `npm run typecheck` | Executa as verificações de tipos TypeScript. |
-| `npm run lint` | Verifica a formatação do código. |
-| `npm run format` | Formata os arquivos com Prettier. |
-| `npm run db:generate` | Gera o Prisma Client. |
-| `npm run db:migrate` | Cria/aplica migrações no ambiente de desenvolvimento. |
-| `npm run db:deploy` | Aplica migrações já existentes no ambiente de implantação. |
+| Comando               | Finalidade                                                 |
+| --------------------- | ---------------------------------------------------------- |
+| `npm run build`       | Compila os pacotes compartilhados, frontend e API.         |
+| `npm run typecheck`   | Executa as verificações de tipos TypeScript.               |
+| `npm run lint`        | Verifica a formatação do código.                           |
+| `npm run format`      | Formata os arquivos com Prettier.                          |
+| `npm run db:generate` | Gera o Prisma Client.                                      |
+| `npm run db:migrate`  | Cria/aplica migrações no ambiente de desenvolvimento.      |
+| `npm run db:deploy`   | Aplica migrações já existentes no ambiente de implantação. |
 
 ## Multiplayer online
 

@@ -3,7 +3,7 @@ import { io, type Socket } from 'socket.io-client'
 import type { RoomSummary } from '@retro-arcade/shared'
 import { PongOnlineGame } from '../games/PongOnlineGame'
 
-type RoomPlayer = { name: string; side: 'left' | 'right' }
+type RoomPlayer = { socketId: string; name: string; side: 'left' | 'right' }
 type RoomUpdate = { room: RoomSummary | null; players: RoomPlayer[] }
 type RoomAck = {
   ok: boolean
@@ -16,6 +16,7 @@ const SOCKET_URL = (import.meta.env.VITE_API_URL || 'http://localhost:4000').rep
 
 export function RoomLobby({ playerName }: { playerName: string }) {
   const socketRef = useRef<Socket | null>(null)
+  const roomRef = useRef<RoomSummary | null>(null)
   const [connected, setConnected] = useState(false)
   const [rooms, setRooms] = useState<RoomSummary[]>([])
   const [room, setRoom] = useState<RoomSummary | null>(null)
@@ -45,13 +46,20 @@ export function RoomLobby({ playerName }: { playerName: string }) {
     socket.on(
       'room:joined',
       (payload: { room: RoomSummary; player: { side: 'left' | 'right' } }) => {
+        roomRef.current = payload.room
         setRoom(payload.room)
         setSide(payload.player.side)
         setError('')
       },
     )
     socket.on('room:updated', (payload: RoomUpdate) => {
+      if (roomRef.current?.currentPlayers === 2 && payload.room?.currentPlayers === 1) {
+        setError('O outro jogador saiu da sala. A partida foi encerrada.')
+      }
+      roomRef.current = payload.room
       setRoom(payload.room)
+      const currentPlayer = payload.players?.find((player) => player.socketId === socket.id)
+      if (currentPlayer) setSide(currentPlayer.side)
       setPlayers(payload.players ?? [])
       if (payload.room?.currentPlayers !== 2) setMatchOpen(false)
     })
@@ -67,6 +75,7 @@ export function RoomLobby({ playerName }: { playerName: string }) {
     socketRef.current?.emit('room:create', { visibility, playerName }, (response: RoomAck) => {
       if (!response?.ok) setError('Não foi possível criar a sala. Tente novamente.')
       else if (response.room) {
+        roomRef.current = response.room
         setRoom(response.room)
         setSide('left')
         setCode(response.room.code)
@@ -89,7 +98,10 @@ export function RoomLobby({ playerName }: { playerName: string }) {
         )
         return
       }
-      if (response.room) setRoom(response.room)
+      if (response.room) {
+        roomRef.current = response.room
+        setRoom(response.room)
+      }
       if (response.player) setSide(response.player.side)
       setCode('')
     })
@@ -97,6 +109,7 @@ export function RoomLobby({ playerName }: { playerName: string }) {
 
   const leaveRoom = () => {
     socketRef.current?.emit('room:leave')
+    roomRef.current = null
     setRoom(null)
     setPlayers([])
     setCode('')

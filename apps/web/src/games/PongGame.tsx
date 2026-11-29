@@ -28,7 +28,7 @@ const freshMatch = (): Match => ({
 
 function accelerateBall(match: Match): void {
   const currentSpeed = Math.hypot(match.vx, match.vy)
-  const nextSpeed = Math.min(7.2, currentSpeed + 0.14)
+  const nextSpeed = Math.min(7.2, currentSpeed + 0.22)
   const scale = nextSpeed / Math.max(currentSpeed, 0.001)
   match.vx *= scale
   match.vy *= scale

@@ -26,6 +26,8 @@ type ActiveMatch = {
   velocity: { x: number; y: number }
   timer: NodeJS.Timeout | null
   ready: Set<Side>
+  rematchVotes: Set<Side>
+  startedAt: Date
 }
 
 function initialState(): PongSnapshot {
@@ -40,10 +42,15 @@ function initialState(): PongSnapshot {
   }
 }
 
+export type MatchFinishedHandler = (roomId: string, snapshot: PongSnapshot, startedAt: Date) => void
+
 export class PongEngine {
   private readonly matches = new Map<string, ActiveMatch>()
 
-  constructor(private readonly io: Server) {}
+  constructor(
+    private readonly io: Server,
+    private readonly onMatchFinished?: MatchFinishedHandler,
+  ) {}
 
   start(room: ManagedRoom): void {
     if (room.players.size !== 2) return
@@ -59,6 +66,8 @@ export class PongEngine {
       velocity,
       timer: null,
       ready: new Set(),
+      rematchVotes: new Set(),
+      startedAt: new Date(),
     }
     this.matches.set(room.id, match)
     this.io.to(room.id).emit('pong:state', state)
@@ -75,6 +84,32 @@ export class PongEngine {
     this.io.to(roomId).emit('pong:state', { ...match.state, score: { ...match.state.score } })
   }
 
+  requestRematch(roomId: string, player: RoomPlayer): void {
+    const match = this.matches.get(roomId)
+    if (!match || match.state.status !== 'over') return
+
+    const side = player.side === 'left' ? 'top' : 'bottom'
+    match.rematchVotes.add(side)
+    this.io.to(roomId).emit('pong:rematch:update', {
+      readySides: [...match.rematchVotes],
+      required: 2,
+    })
+
+    if (match.rematchVotes.size !== 2) return
+
+    match.state = initialState()
+    match.velocity.x = Math.random() * 4 - 2
+    match.velocity.y = Math.random() > 0.5 ? 5 : -5
+    match.inputs.set('top', 0)
+    match.inputs.set('bottom', 0)
+    match.ready.clear()
+    match.rematchVotes.clear()
+    match.startedAt = new Date()
+    match.state.status = 'playing'
+    match.timer = setInterval(() => this.tick(roomId), 1000 / 60)
+    this.io.to(roomId).emit('pong:state', match.state)
+    this.io.to(roomId).emit('pong:rematch:update', { readySides: [], required: 2 })
+  }
   setInput(roomId: string, player: RoomPlayer, direction: -1 | 0 | 1): void {
     const match = this.matches.get(roomId)
     if (!match || match.state.status !== 'playing') return
@@ -146,6 +181,9 @@ export class PongEngine {
       if (match.timer) clearInterval(match.timer)
     }
     this.io.to(roomId).emit('pong:state', { ...state, score: { ...state.score } })
+    if (state.status === 'over') {
+      this.onMatchFinished?.(roomId, { ...state, score: { ...state.score } }, match.startedAt)
+    }
   }
 
   private resetBall(

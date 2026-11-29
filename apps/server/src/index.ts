@@ -7,9 +7,11 @@ import { createServer } from 'node:http'
 import { Server } from 'socket.io'
 import authRoutes from './routes/auth.js'
 import scoreRoutes from './routes/scores.js'
+import matchRoutes from './routes/matches.js'
 import { connectDatabase, databaseStatus, prisma } from './lib/prisma.js'
 import { roomManager } from './multiplayer/room-manager.js'
 import { PongEngine } from './multiplayer/pong-engine.js'
+import { SESSION_COOKIE, readSessionToken } from './lib/session.js'
 
 const app = express()
 const httpServer = createServer(app)
@@ -48,9 +50,53 @@ app.get('/api/health', (_request, response) => {
 
 app.use('/api/auth', authRoutes)
 app.use('/api', scoreRoutes)
+app.use('/api', matchRoutes)
 
 const io = new Server(httpServer, { cors: corsOptions })
-const pongEngine = new PongEngine(io)
+io.use((socket, next) => {
+  const cookieHeader = socket.handshake.headers.cookie
+  const sessionCookie = cookieHeader
+    ?.split(';')
+    .map((part) => part.trim())
+    .find((part) => part.startsWith(SESSION_COOKIE + '='))
+  if (sessionCookie) {
+    try {
+      const token = decodeURIComponent(sessionCookie.slice(SESSION_COOKIE.length + 1))
+      const userId = readSessionToken(token)
+      if (userId) socket.data.userId = userId
+    } catch {
+      // Conex�es com cookie inv�lido continuam como visitantes.
+    }
+  }
+  next()
+})
+const pongEngine = new PongEngine(io, (roomId, snapshot, startedAt) => {
+  if (databaseStatus !== 'connected') return
+  const room = roomManager.getRoomById(roomId)
+  if (!room) return
+  const authenticatedPlayers = [...room.players.values()].filter((player) => player.userId)
+  const uniquePlayers = [
+    ...new Map(authenticatedPlayers.map((player) => [player.userId, player])).values(),
+  ]
+  if (uniquePlayers.length === 0) return
+
+  void prisma.match
+    .create({
+      data: {
+        gameId: 'pong',
+        status: 'finished',
+        startedAt,
+        endedAt: new Date(),
+        players: {
+          create: uniquePlayers.map((player) => ({
+            userId: player.userId!,
+            score: snapshot.score[player.side === 'left' ? 'top' : 'bottom'],
+          })),
+        },
+      },
+    })
+    .catch((error) => console.error('[multiplayer/match-save]', error))
+})
 
 function roomSnapshot(roomId: string) {
   const room = roomManager.getRoomById(roomId)
@@ -58,6 +104,7 @@ function roomSnapshot(roomId: string) {
   return {
     room: roomManager.getSummary(room.id),
     players: [...room.players.values()].map((player) => ({
+      socketId: player.socketId,
       name: player.name,
       side: player.side,
     })),
@@ -95,7 +142,12 @@ io.on('connection', (socket) => {
           publishRoom(previousRoom.id)
         }
         const visibility = payload.visibility === 'private' ? 'private' : 'public'
-        const result = roomManager.createRoom(socket.id, visibility, payload.playerName)
+        const result = roomManager.createRoom(
+          socket.id,
+          visibility,
+          payload.playerName,
+          socket.data.userId as string | undefined,
+        )
         socket.join(result.room.id)
         acknowledge?.({ ok: true, ...result })
         socket.emit('room:joined', { ...result })
@@ -121,7 +173,12 @@ io.on('connection', (socket) => {
           socket.leave(previousRoom.id)
           publishRoom(previousRoom.id)
         }
-        const result = roomManager.joinRoom(socket.id, payload.code, payload.playerName)
+        const result = roomManager.joinRoom(
+          socket.id,
+          payload.code,
+          payload.playerName,
+          socket.data.userId as string | undefined,
+        )
         socket.join(result.room.id)
         if (result.room.currentPlayers === 2) {
           const room = roomManager.getRoomById(result.room.id)
@@ -155,6 +212,12 @@ io.on('connection', (socket) => {
     pongEngine.setReady(room.id, player)
   })
 
+  socket.on('pong:rematch', () => {
+    const room = roomManager.getRoomBySocket(socket.id)
+    const player = room?.players.get(socket.id)
+    if (!room || !player || room.players.size !== 2) return
+    pongEngine.requestRematch(room.id, player)
+  })
   socket.on('pong:input', (payload: { direction?: unknown } = {}) => {
     const room = roomManager.getRoomBySocket(socket.id)
     const player = room?.players.get(socket.id)

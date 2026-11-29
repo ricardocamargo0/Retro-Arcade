@@ -4,6 +4,7 @@ import type { RoomSummary, RoomVisibility } from '@retro-arcade/shared'
 export type RoomPlayer = {
   socketId: string
   name: string
+  userId?: string
   joinedAt: number
   side: 'left' | 'right'
 }
@@ -62,7 +63,12 @@ export class RoomManager {
       .map((room) => this.summary(room))
   }
 
-  createRoom(socketId: string, visibility: RoomVisibility, playerName: unknown): RoomJoinResult {
+  createRoom(
+    socketId: string,
+    visibility: RoomVisibility,
+    playerName: unknown,
+    userId?: string,
+  ): RoomJoinResult {
     this.leaveRoom(socketId)
     let code = makeCode()
     while ([...this.rooms.values()].some((room) => room.code === code)) code = makeCode()
@@ -70,6 +76,7 @@ export class RoomManager {
     const player: RoomPlayer = {
       socketId,
       name: cleanName(playerName),
+      userId,
       joinedAt: Date.now(),
       side: 'left',
     }
@@ -88,7 +95,12 @@ export class RoomManager {
     return { room: this.summary(room), player }
   }
 
-  joinRoom(socketId: string, codeValue: unknown, playerName: unknown): RoomJoinResult {
+  joinRoom(
+    socketId: string,
+    codeValue: unknown,
+    playerName: unknown,
+    userId?: string,
+  ): RoomJoinResult {
     this.leaveRoom(socketId)
     const code = typeof codeValue === 'string' ? codeValue.trim().toUpperCase() : ''
     const room = [...this.rooms.values()].find((candidate) => candidate.code === code)
@@ -98,6 +110,7 @@ export class RoomManager {
     const player: RoomPlayer = {
       socketId,
       name: cleanName(playerName),
+      userId,
       joinedAt: Date.now(),
       side: 'right',
     }

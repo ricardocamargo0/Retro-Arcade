@@ -16,6 +16,8 @@ type PongSnapshot = {
   winner: 'top' | 'bottom' | null
 }
 
+type RematchUpdate = { readySides: Array<'top' | 'bottom'> }
+
 export function PongOnlineGame({
   socket,
   side,
@@ -31,20 +33,32 @@ export function PongOnlineGame({
   const snapshotRef = useRef<PongSnapshot | null>(null)
   const pressed = useRef(new Set<string>())
   const [snapshot, setSnapshot] = useState<PongSnapshot | null>(null)
+  const [rematchRequested, setRematchRequested] = useState(false)
+  const [rematchVotes, setRematchVotes] = useState(0)
   const mySide = side === 'left' ? 'top' : 'bottom'
 
   useEffect(() => {
     const update = (next: PongSnapshot) => {
       snapshotRef.current = next
       setSnapshot(next)
+      if (next.status === 'playing') {
+        setRematchRequested(false)
+        setRematchVotes(0)
+      }
+    }
+    const updateRematch = (payload: RematchUpdate) => {
+      setRematchVotes(payload.readySides.length)
+      setRematchRequested(payload.readySides.includes(mySide))
     }
     socket.on('pong:state', update)
+    socket.on('pong:rematch:update', updateRematch)
     socket.emit('pong:ready')
     return () => {
       socket.off('pong:state', update)
+      socket.off('pong:rematch:update', updateRematch)
       socket.emit('pong:input', { direction: 0 })
     }
-  }, [socket])
+  }, [socket, mySide])
 
   useEffect(() => {
     const sendInput = () => {
@@ -173,10 +187,21 @@ export function PongOnlineGame({
               </h3>
               <p>
                 {snapshot?.status === 'over'
-                  ? 'Primeiro a marcar 7 pontos vence.'
+                  ? rematchRequested
+                    ? 'Você pediu revanche. Aguardando o adversário (' + rematchVotes + '/2).'
+                    : 'Primeiro a marcar 7 pontos vence. Quer jogar outra partida?'
                   : 'A partida começa quando os dois jogadores estiverem prontos.'}
               </p>
-              <button className="button-primary" onClick={onExit}>
+              {snapshot?.status === 'over' && (
+                <button
+                  className="button-primary"
+                  onClick={() => socket.emit('pong:rematch')}
+                  disabled={rematchRequested}
+                >
+                  {rematchRequested ? 'Aguardando adversário...' : 'Jogar novamente'}
+                </button>
+              )}
+              <button className="button-secondary" onClick={onExit}>
                 Voltar à sala
               </button>
             </div>
