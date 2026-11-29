@@ -11,6 +11,17 @@ function secret(): string {
   return value
 }
 
+function readToken(token: string, purpose?: 'socket'): string | null {
+  try {
+    const payload = jwt.verify(token, secret(), { issuer: 'retro-arcade' })
+    if (typeof payload !== 'object' || typeof payload.sub !== 'string') return null
+    if (purpose ? payload.purpose !== purpose : payload.purpose !== undefined) return null
+    return payload.sub
+  } catch {
+    return null
+  }
+}
+
 export function createSessionToken(userId: string): string {
   return jwt.sign({ sub: userId }, secret(), { expiresIn: '7d', issuer: 'retro-arcade' })
 }
@@ -23,12 +34,11 @@ export function createSocketToken(userId: string): string {
 }
 
 export function readSessionToken(token: string): string | null {
-  try {
-    const payload = jwt.verify(token, secret(), { issuer: 'retro-arcade' })
-    return typeof payload === 'object' && typeof payload.sub === 'string' ? payload.sub : null
-  } catch {
-    return null
-  }
+  return readToken(token)
+}
+
+export function readSocketToken(token: string): string | null {
+  return readToken(token, 'socket')
 }
 
 const cookieOptions: CookieOptions = {

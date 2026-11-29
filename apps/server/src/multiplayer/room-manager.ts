@@ -26,6 +26,9 @@ export type RoomJoinResult = {
 }
 
 const MAX_PLAYERS = 2
+const MAX_ROOMS = 100
+const WAITING_ROOM_TTL_MS = 15 * 60 * 1000
+const PLAYING_ROOM_TTL_MS = 2 * 60 * 60 * 1000
 const ROOM_CODE_LENGTH = 6
 
 function makeCode(): string {
@@ -35,7 +38,7 @@ function makeCode(): string {
 function cleanName(value: unknown): string {
   if (typeof value !== 'string') return 'Visitante'
   const name = value
-    .replace(/[<>\u0000-\u001f]/g, '')
+    .replace(/[<>\x00-\x1f]/g, '')
     .trim()
     .slice(0, 18)
   return name || 'Visitante'
@@ -56,7 +59,20 @@ export class RoomManager {
     }
   }
 
+  cleanupExpiredRooms(now = Date.now()): string[] {
+    const expiredRoomIds: string[] = []
+    for (const [roomId, room] of this.rooms) {
+      const ttl = room.status === 'playing' ? PLAYING_ROOM_TTL_MS : WAITING_ROOM_TTL_MS
+      if (now - room.createdAt < ttl) continue
+      for (const socketId of room.players.keys()) this.socketRooms.delete(socketId)
+      this.rooms.delete(roomId)
+      expiredRoomIds.push(roomId)
+    }
+    return expiredRoomIds
+  }
+
   listPublicRooms(): RoomSummary[] {
+    this.cleanupExpiredRooms()
     return [...this.rooms.values()]
       .filter((room) => room.visibility === 'public' && room.status === 'waiting')
       .sort((a, b) => a.createdAt - b.createdAt)
@@ -69,6 +85,11 @@ export class RoomManager {
     playerName: unknown,
     userId?: string,
   ): RoomJoinResult {
+    this.cleanupExpiredRooms()
+    const previousRoom = this.getRoomBySocket(socketId)
+    if (this.rooms.size - (previousRoom ? 1 : 0) >= MAX_ROOMS) {
+      throw new Error('ROOM_LIMIT_REACHED')
+    }
     this.leaveRoom(socketId)
     let code = makeCode()
     while ([...this.rooms.values()].some((room) => room.code === code)) code = makeCode()
@@ -101,12 +122,13 @@ export class RoomManager {
     playerName: unknown,
     userId?: string,
   ): RoomJoinResult {
-    this.leaveRoom(socketId)
+    this.cleanupExpiredRooms()
     const code = typeof codeValue === 'string' ? codeValue.trim().toUpperCase() : ''
     const room = [...this.rooms.values()].find((candidate) => candidate.code === code)
     if (!room) throw new Error('ROOM_NOT_FOUND')
     if (room.status !== 'waiting' || room.players.size >= MAX_PLAYERS) throw new Error('ROOM_FULL')
 
+    this.leaveRoom(socketId)
     const player: RoomPlayer = {
       socketId,
       name: cleanName(playerName),

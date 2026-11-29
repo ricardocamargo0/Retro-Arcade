@@ -1,28 +1,46 @@
-# Phase 6 - WebRTC peer-to-peer multiplayer
+# Fase 6 — Qualidade, segurança e preparação para lançamento
 
-## Implemented
+## Escopo
 
-- Shared `PeerSession` transport for future online games.
-- Socket.IO remains responsible for authentication, matchmaking, room membership, friend invitations, WebRTC signaling and match-result confirmation.
-- Pong gameplay traffic now travels between browsers through WebRTC DataChannels; the server no longer simulates the ball or relays paddle inputs and frame snapshots.
-- The room creator hosts the Pong simulation. The other player sends input directly to the host; the host sends low-latency snapshots over an unordered, non-retransmitting channel.
-- A separate reliable DataChannel carries the final match state.
-- Both players submit the final score independently. The API persists the result only when the two submissions match and the score is valid.
-- STUN is enabled by default. The API can issue time-limited TURN REST credentials when `TURN_URLS` and `TURN_SHARED_SECRET` are configured.
+Consolidar a infraestrutura multiplayer P2P já entregue e preparar o Retro Arcade para uma versão estável, com testes de carga controlados, acessibilidade, segurança, observabilidade e validação de produção.
 
-## TURN configuration
+## Infraestrutura P2P já implementada
 
-The project does not include or host a TURN relay. For networks where direct WebRTC connectivity is blocked, configure a coturn-compatible service:
+- Camada compartilhada `PeerSession` para os jogos online.
+- Socket.IO permanece responsável por autenticação, matchmaking, salas, convites, sinalização WebRTC e confirmação dos resultados.
+- Tráfego de jogo do Pong passa diretamente entre os navegadores por WebRTC DataChannels.
+- O criador da sala hospeda a simulação; o outro jogador envia comandos diretamente ao host.
+- Canal não confiável e sem ordenação para snapshots frequentes e canal confiável para o resultado final.
+- Os dois jogadores enviam o resultado de forma independente; a API só persiste relatórios iguais e placares válidos.
+- STUN habilitado por padrão e suporte opcional a credenciais temporárias TURN via `TURN_URLS` e `TURN_SHARED_SECRET`.
 
-- `TURN_URLS`: comma-separated `turn:` / `turns:` URLs.
-- `TURN_SHARED_SECRET`: the coturn REST API shared secret. The API generates one-hour temporary credentials and never sends the shared secret to the browser.
+## Entregas desta etapa
 
-Without these variables, clients use the public STUN server and direct connectivity only. Some restrictive NATs/firewalls will require TURN.
+- Tokens JWT de sessão HTTP e tokens temporários Socket.IO separados por finalidade; um token de socket não autentica chamadas HTTP.
+- Testes automatizados para validação dos dois tipos de token.
+- Limite global de 100 salas simultâneas.
+- Expiração automática de salas aguardando jogadores após 15 minutos e de partidas ativas após 2 horas.
+- Limpeza das referências de sockets e dos estados transitórios de partida quando uma sala expira.
+- Falha ao entrar em uma sala inexistente ou cheia não remove o jogador da sala em que já está.
+- Testes automatizados do limite de jogadores, promoção do anfitrião, preservação da sala em falhas de entrada e expiração.
 
-## Integrity and limitations
+## Validação automatizada
 
-- The room creator is the simulation host, so a modified client could manipulate the game state.
-- Comparing both players' submitted results prevents accidental mismatches and simple one-sided false reports, but is not a complete anti-cheat system.
-- Strong competitive integrity would require deterministic replay validation, cryptographic match proofs, or an authoritative simulation.
-- WebRTC attempts a direct peer connection first. When TURN is configured and direct connectivity fails, ICE can relay traffic through TURN.
-- Every future online game should reuse `PeerSession`; game-specific messages and simulation remain inside the game implementation.
+- Testes do pacote compartilhado: 5.
+- Testes do servidor adicionados nesta etapa: 6.
+- TypeScript, lint, formatação e build de produção executados durante a validação.
+
+## Próximos trabalhos
+
+1. Revisar acessibilidade: navegação por teclado, foco visível, rótulos, contraste e leitores de tela.
+2. Ampliar testes de API para autenticação, privacidade de perfis, amizades e persistência de partidas.
+3. Criar testes de carga reproduzíveis para endpoints e salas, inicialmente em ambiente isolado.
+4. Executar smoke tests em produção e validar partidas WebRTC em redes/dispositivos diferentes.
+5. Revisar logs, limites operacionais, variáveis de ambiente, recuperação de falhas e checklist de lançamento.
+
+## Limitações conhecidas
+
+- O host P2P controla a simulação do Pong; a comparação dos resultados dos dois clientes reduz divergências, mas não impede um host modificado de trapacear.
+- Sem TURN configurado, algumas redes com NAT/firewall restritivo não conseguem estabelecer conexão direta.
+- As salas são mantidas em memória e a API multiplayer deve operar em uma única instância.
+- A migração preparada para amizades e resultados de visitantes não é aplicada automaticamente; qualquer alteração no Neon exige aprovação explícita.

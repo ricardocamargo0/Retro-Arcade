@@ -22,7 +22,9 @@ PostgreSQL via Prisma. Dados persistentes: contas, jogos, recordes e histórico.
 
 - Cadastro e login usam bcrypt para hash de senha.
 - Sessões JWT são transportadas em cookie HttpOnly.
-- O Socket.IO autenticado usa token curto emitido pela API.
+- Tokens JWT de sessão HTTP e tokens de socket têm finalidades distintas e verificadores separados.
+- Tokens de socket têm validade de 10 minutos; sessões HTTP têm validade de 7 dias.
+- O Socket.IO autenticado também pode usar o cookie de sessão existente.
 - Segredos permanecem nas variáveis de ambiente do servidor.
 
 ## API de recordes
@@ -40,6 +42,8 @@ PostgreSQL via Prisma. Dados persistentes: contas, jogos, recordes e histórico.
 - No Pong atual, o criador da sala é o host da simulação e envia snapshots ao adversário; o outro jogador envia seus comandos diretamente ao host.
 - Um canal DataChannel não confiável e sem ordenação transporta atualizações frequentes; um canal confiável transporta eventos finais.
 - STUN é usado por padrão. TURN é opcional e deve ser configurado no servidor com `TURN_URLS` e `TURN_SHARED_SECRET`; o backend gera credenciais REST temporárias de uma hora para um servidor coturn compatível.
+- Salas aguardando jogadores expiram após 15 minutos; partidas ativas expiram após 2 horas.
+- O limite global atual é de 100 salas por instância.
 - Sem TURN configurado, algumas combinações de NAT/firewall não conseguirão estabelecer conexão P2P.
 - A conferência dos resultados dos dois clientes reduz divergências, mas não elimina trapaças: o host ainda controla a simulação. Jogos competitivos podem exigir replay determinístico ou simulação autoritativa.
 
@@ -61,3 +65,4 @@ Visitantes podem participar das salas com identidade temporária. Usuários aute
 - Eventos de sinalização limitados em tamanho e encaminhados somente ao outro membro da mesma sala.
 - Credenciais TURN compartilhadas nunca são enviadas ao navegador; somente credenciais temporárias são expostas.
 - Resultados P2P são comparados entre os dois participantes antes de entrar no ranking.
+- Tokens de socket não podem ser reutilizados para autenticar endpoints HTTP.

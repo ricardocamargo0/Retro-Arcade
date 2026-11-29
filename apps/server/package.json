@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "tsx watch src/index.ts",
+    "test": "node --import tsx --test src/lib/session.test.ts src/multiplayer/room-manager.test.ts",
     "build": "tsc -p tsconfig.json",
     "start": "node dist/index.js",
     "prisma:generate": "prisma generate --schema ../../prisma/schema.prisma",

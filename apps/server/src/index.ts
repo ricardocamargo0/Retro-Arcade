@@ -12,7 +12,7 @@ import matchRoutes from './routes/matches.js'
 import friendRoutes from './routes/friends.js'
 import { connectDatabase, databaseStatus, prisma } from './lib/prisma.js'
 import { roomManager } from './multiplayer/room-manager.js'
-import { SESSION_COOKIE, readSessionToken } from './lib/session.js'
+import { SESSION_COOKIE, readSessionToken, readSocketToken } from './lib/session.js'
 
 const app = express()
 const httpServer = createServer(app)
@@ -75,7 +75,7 @@ const io = new Server(httpServer, { cors: corsOptions })
 io.use((socket, next) => {
   const socketToken = socket.handshake.auth?.token
   if (typeof socketToken === 'string') {
-    const userId = readSessionToken(socketToken)
+    const userId = readSocketToken(socketToken)
     if (userId) socket.data.userId = userId
   }
 
@@ -107,6 +107,23 @@ const matchStartedAt = new Map<string, Date>()
 const matchResults = new Map<string, Map<string, PongSnapshot>>()
 const savedMatches = new Set<string>()
 const savingMatches = new Set<string>()
+
+// Reap abandoned rooms so stale sockets cannot reserve lobby capacity indefinitely.
+const roomCleanupTimer = setInterval(() => {
+  const expiredRoomIds = roomManager.cleanupExpiredRooms()
+  for (const roomId of expiredRoomIds) {
+    matchReady.delete(roomId)
+    rematchVotes.delete(roomId)
+    matchStartedAt.delete(roomId)
+    matchResults.delete(roomId)
+    savedMatches.delete(roomId)
+    savingMatches.delete(roomId)
+    io.to(roomId).emit('peer:disconnected')
+    io.in(roomId).socketsLeave(roomId)
+  }
+  if (expiredRoomIds.length > 0) publishPublicRooms()
+}, 60_000)
+roomCleanupTimer.unref()
 
 async function persistPongResult(roomId: string, snapshot: PongSnapshot): Promise<void> {
   if (savedMatches.has(roomId) || savingMatches.has(roomId)) return
