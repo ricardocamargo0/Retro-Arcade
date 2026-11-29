@@ -66,8 +66,9 @@ app.get('/api/multiplayer/ice-servers', (_request, response) => {
   response.json({ iceServers })
 })
 app.use('/api/auth', authRoutes)
-app.use('/api', scoreRoutes)
+// Match-specific leaderboard routes must run before the generic /leaderboards/:game route.
 app.use('/api', matchRoutes)
+app.use('/api', scoreRoutes)
 app.use('/api', friendRoutes)
 
 const io = new Server(httpServer, { cors: corsOptions })
