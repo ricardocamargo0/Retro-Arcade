@@ -2,7 +2,12 @@ import { useEffect, useMemo, useState } from 'react'
 import { GAME_CATALOG } from '@retro-arcade/shared'
 import { AuthPanel } from './AuthPanel'
 import { ProfilePage } from './ProfilePage'
-import { apiRequest, type AuthUser, type LeaderboardEntry } from './lib/api'
+import {
+  apiRequest,
+  type AuthUser,
+  type LeaderboardEntry,
+  type PongLeaderboardEntry,
+} from './lib/api'
 import { SnakeGame } from './games/SnakeGame'
 import { PongGame } from './games/PongGame'
 import { RoomLobby } from './multiplayer/RoomLobby'
@@ -38,6 +43,7 @@ function App() {
   const [user, setUser] = useState<AuthUser | null>(null)
   const [authOpen, setAuthOpen] = useState(false)
   const [leaderboard, setLeaderboard] = useState<LeaderboardEntry[]>([])
+  const [pongLeaderboard, setPongLeaderboard] = useState<PongLeaderboardEntry[]>([])
 
   useEffect(() => {
     apiRequest<{ user: AuthUser }>('/auth/me')
@@ -46,6 +52,9 @@ function App() {
     apiRequest<{ entries: LeaderboardEntry[] }>('/leaderboards/snake')
       .then((result) => setLeaderboard(result.entries))
       .catch(() => setLeaderboard([]))
+    apiRequest<{ entries: PongLeaderboardEntry[] }>('/leaderboards/pong')
+      .then((result) => setPongLeaderboard(result.entries))
+      .catch(() => setPongLeaderboard([]))
   }, [])
 
   const saveSnakeScore = async (score: number) => {
@@ -485,33 +494,75 @@ function App() {
         )}
 
         {activeNav === 'Ranking' && (
-          <section className="bottom-strip ranking-strip page-section" id="ranking">
-            <div className="strip-icon">🏆</div>
-            <div className="ranking-content">
-              <strong>Ranking global — Snake</strong>
-              <p>
-                {leaderboard.length
-                  ? 'Os melhores recordes da comunidade.'
-                  : 'Os recordes aparecem aqui quando o banco de dados estiver conectado e houver pontuações salvas.'}
-              </p>
-              {leaderboard.length > 0 && (
-                <ol className="ranking-list">
-                  {leaderboard.slice(0, 5).map((entry) => (
-                    <li key={entry.user.id}>
-                      <span>
-                        #{entry.rank} {entry.user.displayName}
-                      </span>
-                      <b>{entry.score.toLocaleString('pt-BR')}</b>
-                    </li>
-                  ))}
-                </ol>
+          <section className="ranking-page page-section" id="ranking">
+            <div className="section-heading">
+              <div>
+                <div className="section-kicker">HALL DA FAMA / ARCADE</div>
+                <h2>
+                  Ranking da <span>comunidade.</span>
+                </h2>
+              </div>
+              {!user && (
+                <button className="button-primary" onClick={() => setAuthOpen(true)}>
+                  Entrar para competir
+                </button>
               )}
             </div>
-            {!user && (
-              <button className="coming-soon ranking-join" onClick={() => setAuthOpen(true)}>
-                ENTRAR PARA COMPETIR
-              </button>
-            )}
+            <div className="ranking-grid">
+              <article className="ranking-board">
+                <div className="ranking-board-heading">
+                  <span className="ranking-board-icon">🐍</span>
+                  <div>
+                    <strong>Snake</strong>
+                    <small>MAIOR RECORDE INDIVIDUAL</small>
+                  </div>
+                </div>
+                {leaderboard.length > 0 ? (
+                  <ol className="ranking-list">
+                    {leaderboard.map((entry) => (
+                      <li key={entry.user.id}>
+                        <span>
+                          <b>#{entry.rank}</b> {entry.user.displayName}
+                        </span>
+                        <strong>{entry.score.toLocaleString('pt-BR')}</strong>
+                      </li>
+                    ))}
+                  </ol>
+                ) : (
+                  <p className="ranking-empty">Ainda não há recordes registrados.</p>
+                )}
+              </article>
+              <article className="ranking-board">
+                <div className="ranking-board-heading">
+                  <span className="ranking-board-icon">🏓</span>
+                  <div>
+                    <strong>Pong Online</strong>
+                    <small>PONTOS SOMADOS EM PARTIDAS</small>
+                  </div>
+                </div>
+                {pongLeaderboard.length > 0 ? (
+                  <ol className="ranking-list">
+                    {pongLeaderboard.map((entry) => (
+                      <li key={entry.user.id}>
+                        <span>
+                          <b>#{entry.rank}</b> {entry.user.displayName}
+                          <small>{entry.matches} partidas</small>
+                        </span>
+                        <strong>{entry.points.toLocaleString('pt-BR')}</strong>
+                      </li>
+                    ))}
+                  </ol>
+                ) : (
+                  <p className="ranking-empty">
+                    As pontuações de Pong aparecerão após as partidas online.
+                  </p>
+                )}
+              </article>
+            </div>
+            <p className="ranking-disclaimer">
+              O ranking de Pong considera somente partidas concluídas e jogadores com conta
+              autenticada.
+            </p>
           </section>
         )}
         <footer className="footer">

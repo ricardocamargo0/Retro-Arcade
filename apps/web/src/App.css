@@ -2919,3 +2919,113 @@
     padding: 22px;
   }
 }
+
+/* Ranking global Snake + Pong */
+.ranking-page {
+  display: grid;
+  gap: 22px;
+  padding: 34px 4%;
+}
+.ranking-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.ranking-board {
+  min-width: 0;
+  padding: 20px;
+  border: 1px solid #302e3c;
+  border-radius: 7px;
+  background: linear-gradient(145deg, #191725, #101018);
+}
+.ranking-board-heading {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  padding-bottom: 17px;
+  border-bottom: 1px solid #302e3c;
+}
+.ranking-board-icon {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border: 1px solid #c7ff4838;
+  border-radius: 6px;
+  background: #c7ff4810;
+  font-size: 23px;
+}
+.ranking-board-heading div {
+  display: grid;
+  gap: 4px;
+}
+.ranking-board-heading strong {
+  font: 700 24px 'Barlow Condensed';
+}
+.ranking-board-heading small {
+  color: #898797;
+  font:
+    7px 'DM Mono',
+    monospace;
+  letter-spacing: 1px;
+}
+.ranking-board .ranking-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ranking-board .ranking-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 13px 2px;
+  border-bottom: 1px solid #292735;
+  color: #dedbe8;
+  font-size: 11px;
+}
+.ranking-board .ranking-list li:last-child {
+  border-bottom: 0;
+}
+.ranking-board .ranking-list li > span {
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr);
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+}
+.ranking-board .ranking-list li > span b {
+  color: var(--lime);
+  font:
+    700 12px 'DM Mono',
+    monospace;
+}
+.ranking-board .ranking-list li > span small {
+  grid-column: 2;
+  color: #858392;
+  font-size: 8px;
+}
+.ranking-board .ranking-list li > strong {
+  color: var(--lime);
+  font: 700 19px 'Barlow Condensed';
+}
+.ranking-empty,
+.ranking-disclaimer {
+  color: #898797;
+  font-size: 10px;
+  line-height: 1.7;
+}
+.ranking-empty {
+  padding: 14px 0 3px;
+}
+.ranking-disclaimer {
+  margin: 0;
+}
+@media (max-width: 760px) {
+  .ranking-grid {
+    grid-template-columns: 1fr;
+  }
+  .ranking-page {
+    padding: 24px 3%;
+  }
+}

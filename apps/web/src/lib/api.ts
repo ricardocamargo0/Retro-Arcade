@@ -61,3 +61,10 @@ export type MatchHistoryResponse = {
     bestScore: number
   }
 }
+
+export type PongLeaderboardEntry = {
+  rank: number
+  points: number
+  matches: number
+  user: { id: string; displayName: string }
+}

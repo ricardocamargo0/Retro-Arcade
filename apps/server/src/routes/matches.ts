@@ -5,6 +5,48 @@ import { requireDatabase } from '../middleware/require-database.js'
 
 const router = Router()
 
+router.get('/leaderboards/pong', requireDatabase, async (_request, response) => {
+  const game = await prisma.game.findUnique({
+    where: { slug: 'pong' },
+    select: { id: true },
+  })
+  if (!game) {
+    response.json({ game: 'pong', entries: [] })
+    return
+  }
+
+  const totals = await prisma.matchPlayer.groupBy({
+    by: ['userId'],
+    where: { match: { gameId: game.id, status: 'finished' } },
+    _sum: { score: true },
+    _count: { _all: true },
+    orderBy: [{ _sum: { score: 'desc' } }, { _count: { userId: 'desc' } }],
+    take: 10,
+  })
+  const users = await prisma.user.findMany({
+    where: { id: { in: totals.map((entry) => entry.userId) } },
+    select: { id: true, displayName: true },
+  })
+  const userById = new Map(users.map((user) => [user.id, user]))
+
+  response.json({
+    game: 'pong',
+    entries: totals.flatMap((entry, index) => {
+      const user = userById.get(entry.userId)
+      return user
+        ? [
+            {
+              rank: index + 1,
+              points: entry._sum.score ?? 0,
+              matches: entry._count._all,
+              user,
+            },
+          ]
+        : []
+    }),
+  })
+})
+
 router.get('/matches/me', requireDatabase, requireAuth, async (request, response) => {
   const userId = request.userId!
   const [entries, aggregate] = await Promise.all([

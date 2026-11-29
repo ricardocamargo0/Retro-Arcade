@@ -1,26 +1,30 @@
-# Fase 5 — Perfil, rankings e conquistas
+# Phase 5 - Player profile, leaderboards and achievements
 
-## Entregue nesta primeira etapa
+## Implemented
 
-- Página interna **Meu perfil**, integrada à navegação desktop e mobile sem recarregar o app.
-- Identificação do jogador autenticado e data de entrada na plataforma.
-- Resumo de partidas online, pontos acumulados e melhor pontuação.
-- Histórico das 20 partidas mais recentes, com adversário quando ambos os participantes possuem conta.
-- Quatro conquistas iniciais calculadas a partir dos totais persistidos.
-- Endpoint `GET /api/matches/me` ampliado para devolver histórico e resumo agregado.
-- Estados de carregamento, erro, perfil visitante e histórico vazio.
+- Internal player profile, available from desktop and mobile navigation without a page reload.
+- Authenticated player identity and account creation date.
+- Match count, accumulated points and best individual score.
+- Last 20 online matches, including opponent when both players have accounts.
+- Four starter achievements calculated from persisted statistics.
+- Authenticated endpoint GET /api/matches/me with match history and aggregate statistics.
+- Public Pong leaderboard endpoint GET /api/leaderboards/pong.
+- Global leaderboard screen with Snake personal records and Pong accumulated match points.
+- Loading, error, guest profile and empty-state UI.
 
-## Regras e limitações atuais
+## Rules and limitations
 
-- A persistência de partidas da Fase 4 registra apenas participantes autenticados. Quando o adversário joga como visitante, o histórico mostra a pontuação do usuário e não inventa o resultado da partida.
-- As estatísticas agregadas consideram todas as partidas persistidas, enquanto a lista visual mostra as 20 mais recentes.
-- Nenhuma migração foi criada ou executada; a implementação usa os modelos já existentes.
-- O endpoint exige sessão autenticada e banco conectado.
+- Match persistence currently records authenticated participants only.
+- If an opponent plays as a guest, the profile does not invent a win or loss result.
+- Pong leaderboard totals include completed matches and authenticated players only.
+- Snake leaderboard keeps its existing highest individual record rule.
+- No database migration was created or executed. Existing Prisma models are reused.
+- Match history requires an authenticated session and a connected database.
 
-## Próximos passos
+## Next steps
 
-1. Ranking global de Pong com critérios explícitos e paginação.
-2. Histórico mais completo, incluindo resultado confiável contra visitantes.
-3. Conquistas persistentes e catálogo de medalhas.
-4. Perfil público e preferências do jogador.
-5. Testes automatizados das regras de estatísticas e conquistas.
+1. Persist achievements and build a medal catalog.
+2. Add reliable match outcomes for guest opponents.
+3. Expand player profile with public view and preferences.
+4. Add automated tests for ranking, statistics and achievements.
+5. Improve reconnect handling and multiplayer match integrity.
