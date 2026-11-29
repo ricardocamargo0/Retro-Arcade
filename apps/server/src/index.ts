@@ -8,6 +8,7 @@ import { Server } from 'socket.io'
 import authRoutes from './routes/auth.js'
 import scoreRoutes from './routes/scores.js'
 import matchRoutes from './routes/matches.js'
+import friendRoutes from './routes/friends.js'
 import { connectDatabase, databaseStatus, prisma } from './lib/prisma.js'
 import { roomManager } from './multiplayer/room-manager.js'
 import { PongEngine } from './multiplayer/pong-engine.js'
@@ -51,6 +52,7 @@ app.get('/api/health', (_request, response) => {
 app.use('/api/auth', authRoutes)
 app.use('/api', scoreRoutes)
 app.use('/api', matchRoutes)
+app.use('/api', friendRoutes)
 
 const io = new Server(httpServer, { cors: corsOptions })
 io.use((socket, next) => {
@@ -74,11 +76,8 @@ const pongEngine = new PongEngine(io, (roomId, snapshot, startedAt) => {
   if (databaseStatus !== 'connected') return
   const room = roomManager.getRoomById(roomId)
   if (!room) return
-  const authenticatedPlayers = [...room.players.values()].filter((player) => player.userId)
-  const uniquePlayers = [
-    ...new Map(authenticatedPlayers.map((player) => [player.userId, player])).values(),
-  ]
-  if (uniquePlayers.length === 0) return
+  const participants = [...room.players.values()]
+  if (!participants.some((player) => player.userId)) return
 
   void prisma.match
     .create({
@@ -88,9 +87,11 @@ const pongEngine = new PongEngine(io, (roomId, snapshot, startedAt) => {
         startedAt,
         endedAt: new Date(),
         players: {
-          create: uniquePlayers.map((player) => ({
-            userId: player.userId!,
+          create: participants.map((player) => ({
+            userId: player.userId ?? null,
+            guestName: player.userId ? null : player.name,
             score: snapshot.score[player.side === 'left' ? 'top' : 'bottom'],
+            isWinner: snapshot.winner === (player.side === 'left' ? 'top' : 'bottom'),
           })),
         },
       },
@@ -120,12 +121,64 @@ function publishRoom(roomId: string): void {
 }
 
 io.on('connection', (socket) => {
+  if (socket.data.userId) socket.join('user:' + socket.data.userId)
   socket.emit('server:ready', { socketId: socket.id })
   socket.emit('room:list:update', { rooms: roomManager.listPublicRooms() })
 
   socket.on('room:list', (acknowledge?: (response: unknown) => void) => {
     acknowledge?.({ ok: true, rooms: roomManager.listPublicRooms() })
   })
+
+  socket.on(
+    'friend:invite',
+    async (payload: { friendId?: unknown } = {}, acknowledge?: (response: unknown) => void) => {
+      const userId = socket.data.userId as string | undefined
+      const friendId = typeof payload.friendId === 'string' ? payload.friendId : ''
+      const room = roomManager.getRoomBySocket(socket.id)
+      if (!userId || !friendId || friendId === userId || !room) {
+        acknowledge?.({ ok: false, error: 'INVITE_NOT_ALLOWED' })
+        return
+      }
+      try {
+        const friendship = await prisma.friendship.findFirst({
+          where: {
+            status: 'ACCEPTED',
+            OR: [
+              { requesterId: userId, addresseeId: friendId },
+              { requesterId: friendId, addresseeId: userId },
+            ],
+          },
+          include: {
+            requester: { select: { displayName: true } },
+            addressee: { select: { displayName: true } },
+          },
+        })
+        if (!friendship) {
+          acknowledge?.({ ok: false, error: 'NOT_FRIENDS' })
+          return
+        }
+        const senderName =
+          friendship.requesterId === userId
+            ? friendship.requester.displayName
+            : friendship.addressee.displayName
+        const targets = await io.in('user:' + friendId).fetchSockets()
+        if (!targets.length) {
+          acknowledge?.({ ok: false, error: 'FRIEND_OFFLINE' })
+          return
+        }
+        io.to('user:' + friendId).emit('friend:invite', {
+          senderId: userId,
+          senderName,
+          roomCode: room.code,
+          game: 'pong',
+        })
+        acknowledge?.({ ok: true })
+      } catch (error) {
+        console.error('[friends/invite]', error)
+        acknowledge?.({ ok: false, error: 'INVITE_FAILED' })
+      }
+    },
+  )
 
   socket.on(
     'room:create',

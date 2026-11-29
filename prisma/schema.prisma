@@ -9,13 +9,30 @@ datasource db {
 }
 
 model User {
-  id           String        @id @default(uuid())
-  displayName  String
-  email        String?       @unique
-  passwordHash String?
-  createdAt    DateTime      @default(now())
-  scores       Score[]
-  matches      MatchPlayer[]
+  id                  String        @id @default(uuid())
+  displayName         String
+  email               String?       @unique
+  passwordHash        String?
+  createdAt           DateTime      @default(now())
+  scores              Score[]
+  matches             MatchPlayer[]
+  sentFriendships     Friendship[]  @relation("FriendshipRequester")
+  receivedFriendships Friendship[]  @relation("FriendshipAddressee")
+}
+
+model Friendship {
+  id          String   @id @default(uuid())
+  requesterId String
+  addresseeId String
+  status      String   @default("PENDING")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  requester   User     @relation("FriendshipRequester", fields: [requesterId], references: [id], onDelete: Cascade)
+  addressee   User     @relation("FriendshipAddressee", fields: [addresseeId], references: [id], onDelete: Cascade)
+
+  @@unique([requesterId, addresseeId])
+  @@index([addresseeId, status, createdAt])
+  @@index([requesterId, status, createdAt])
 }
 
 model Game {
@@ -52,12 +69,16 @@ model Match {
 }
 
 model MatchPlayer {
-  id      String @id @default(uuid())
-  matchId String
-  userId  String
-  score   Int    @default(0)
-  match   Match  @relation(fields: [matchId], references: [id], onDelete: Cascade)
-  user    User   @relation(fields: [userId], references: [id])
+  id        String  @id @default(uuid())
+  matchId   String
+  userId    String?
+  guestName String?
+  score     Int     @default(0)
+  isWinner  Boolean @default(false)
+  match     Match   @relation(fields: [matchId], references: [id], onDelete: Cascade)
+  user      User?   @relation(fields: [userId], references: [id], onDelete: SetNull)
 
   @@unique([matchId, userId])
+  @@index([matchId])
+  @@index([userId, matchId])
 }

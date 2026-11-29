@@ -2,9 +2,12 @@ import { useEffect, useRef, useState } from 'react'
 import { io, type Socket } from 'socket.io-client'
 import type { RoomSummary } from '@retro-arcade/shared'
 import { PongOnlineGame } from '../games/PongOnlineGame'
+import { apiRequest } from '../lib/api'
 
 type RoomPlayer = { socketId: string; name: string; side: 'left' | 'right' }
 type RoomUpdate = { room: RoomSummary | null; players: RoomPlayer[] }
+type FriendItem = { id: string; user: { id: string; displayName: string } }
+type FriendInvite = { senderName: string; roomCode: string; game: string }
 type RoomAck = {
   ok: boolean
   error?: string
@@ -14,9 +17,10 @@ type RoomAck = {
 
 const SOCKET_URL = (import.meta.env.VITE_API_URL || 'http://localhost:4000').replace(/\/$/, '')
 
-export function RoomLobby({ playerName }: { playerName: string }) {
+export function RoomLobby({ playerName, userId }: { playerName: string; userId?: string }) {
   const socketRef = useRef<Socket | null>(null)
   const roomRef = useRef<RoomSummary | null>(null)
+  const authUserIdRef = useRef(userId)
   const [connected, setConnected] = useState(false)
   const [rooms, setRooms] = useState<RoomSummary[]>([])
   const [room, setRoom] = useState<RoomSummary | null>(null)
@@ -26,6 +30,9 @@ export function RoomLobby({ playerName }: { playerName: string }) {
   const [code, setCode] = useState('')
   const [error, setError] = useState('')
   const [matchOpen, setMatchOpen] = useState(false)
+  const [friends, setFriends] = useState<FriendItem[]>([])
+  const [incomingInvite, setIncomingInvite] = useState<FriendInvite | null>(null)
+  const [inviteNotice, setInviteNotice] = useState('')
 
   useEffect(() => {
     const socket = io(SOCKET_URL, { withCredentials: true, transports: ['websocket', 'polling'] })
@@ -36,6 +43,7 @@ export function RoomLobby({ playerName }: { playerName: string }) {
       socket.emit('room:list')
     })
     socket.on('disconnect', () => setConnected(false))
+    socket.on('friend:invite', (invite: FriendInvite) => setIncomingInvite(invite))
     socket.on('connect_error', () => {
       setConnected(false)
       setError('Não foi possível conectar ao servidor multiplayer.')
@@ -69,6 +77,26 @@ export function RoomLobby({ playerName }: { playerName: string }) {
       socketRef.current = null
     }
   }, [])
+
+  useEffect(() => {
+    const socket = socketRef.current
+    if (socket && authUserIdRef.current !== userId) {
+      authUserIdRef.current = userId
+      socket.disconnect()
+      socket.connect()
+      roomRef.current = null
+      setRoom(null)
+      setPlayers([])
+      setMatchOpen(false)
+    }
+    if (!userId) {
+      setFriends([])
+      return
+    }
+    apiRequest<{ friends: FriendItem[] }>('/friends')
+      .then((response) => setFriends(response.friends))
+      .catch(() => setFriends([]))
+  }, [userId])
 
   const createRoom = () => {
     setError('')
@@ -107,6 +135,29 @@ export function RoomLobby({ playerName }: { playerName: string }) {
     })
   }
 
+  const inviteFriend = (friendId: string) => {
+    socketRef.current?.emit(
+      'friend:invite',
+      { friendId },
+      (response: { ok: boolean; error?: string }) => {
+        setInviteNotice(
+          response?.ok
+            ? 'Convite enviado!'
+            : response?.error === 'FRIEND_OFFLINE'
+              ? 'Seu amigo está offline.'
+              : 'Não foi possível enviar o convite.',
+        )
+      },
+    )
+  }
+
+  const acceptInvite = () => {
+    if (!incomingInvite) return
+    const invitedCode = incomingInvite.roomCode
+    setIncomingInvite(null)
+    joinRoom(invitedCode)
+  }
+
   const leaveRoom = () => {
     socketRef.current?.emit('room:leave')
     roomRef.current = null
@@ -134,6 +185,20 @@ export function RoomLobby({ playerName }: { playerName: string }) {
 
   return (
     <div className="room-lobby">
+      {incomingInvite && (
+        <div className="friend-invite-banner" role="alert">
+          <div>
+            <strong>{incomingInvite.senderName} chamou você para uma partida de Pong!</strong>
+            <small>Sala {incomingInvite.roomCode}</small>
+          </div>
+          <button className="button-primary" onClick={acceptInvite}>
+            Aceitar convite
+          </button>
+          <button className="friend-muted-button" onClick={() => setIncomingInvite(null)}>
+            Agora não
+          </button>
+        </div>
+      )}
       <div className="room-connection">
         <span className={connected ? 'online-dot' : 'offline-dot'} />
         {connected ? 'SERVIDOR MULTIPLAYER CONECTADO' : 'CONECTANDO AO MULTIPLAYER...'}
@@ -167,6 +232,18 @@ export function RoomLobby({ playerName }: { playerName: string }) {
               </span>
             </div>
           </div>
+          {room.currentPlayers < 2 && userId && friends.length > 0 && (
+            <div className="room-friend-invites">
+              <strong>CONVIDAR AMIGOS</strong>
+              {friends.map((friend) => (
+                <div className="room-friend-row" key={friend.user.id}>
+                  <span>{friend.user.displayName}</span>
+                  <button onClick={() => inviteFriend(friend.user.id)}>Convidar</button>
+                </div>
+              ))}
+              {inviteNotice && <small role="status">{inviteNotice}</small>}
+            </div>
+          )}
           <p>
             {room.currentPlayers < 2
               ? 'Compartilhe o código com seu amigo para ele entrar.'

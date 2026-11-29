@@ -3,6 +3,7 @@ import { GAME_CATALOG } from '@retro-arcade/shared'
 import { AuthPanel } from './AuthPanel'
 import { ProfilePage } from './ProfilePage'
 import { PublicProfilePage } from './PublicProfilePage'
+import { FriendsPage } from './FriendsPage'
 import {
   apiRequest,
   type AuthUser,
@@ -156,6 +157,7 @@ function App() {
             ['◉', 'Multiplayer', '#multiplayer'],
             ['♜', 'Ranking', '#ranking'],
             ['♙', 'Meu perfil', '#perfil'],
+            ['♡', 'Amigos', '#amigos'],
           ].map(([icon, label, href]) => (
             <a
               key={label}
@@ -252,6 +254,16 @@ function App() {
             }}
           >
             ♜ <span>Ranking</span>
+          </a>
+          <a
+            href="#amigos"
+            className={activeNav === 'Amigos' ? 'active' : ''}
+            onClick={(event) => {
+              event.preventDefault()
+              setActiveNav('Amigos')
+            }}
+          >
+            ♡ <span>Amigos</span>
           </a>
           <a
             href="#perfil"
@@ -463,42 +475,46 @@ function App() {
           </section>
         )}
 
-        {activeNav === 'Multiplayer' && (
-          <section className="multiplayer-section section-block page-section" id="multiplayer">
-            <div className="multiplayer-copy">
-              <div className="section-kicker">A DIVERSÃO É MELHOR EM GRUPO</div>
-              <h2>
-                Chame a galera.
-                <br />
-                <span>Comece a partida.</span>
-              </h2>
-              <p>
-                Prepare o controle, reúna os amigos e transforme qualquer pausa em uma disputa
-                lendária.
-              </p>
-              <RoomLobby playerName={user?.displayName ?? 'Visitante'} />
+        <section
+          className="multiplayer-section section-block page-section"
+          id="multiplayer"
+          style={{ display: activeNav === 'Multiplayer' ? undefined : 'none' }}
+        >
+          <div className="multiplayer-copy">
+            <div className="section-kicker">A DIVERSÃO É MELHOR EM GRUPO</div>
+            <h2>
+              Chame a galera.
+              <br />
+              <span>Comece a partida.</span>
+            </h2>
+            <p>
+              Prepare o controle, reúna os amigos e transforme qualquer pausa em uma disputa
+              lendária.
+            </p>
+            <RoomLobby playerName={user?.displayName ?? 'Visitante'} userId={user?.id} />
+          </div>
+          <div className="multiplayer-visual">
+            <div className="multi-glow" />
+            <div className="player player-one">
+              <span>1P</span>
+              <b>PLAYER ONE</b>
             </div>
-            <div className="multiplayer-visual">
-              <div className="multi-glow" />
-              <div className="player player-one">
-                <span>1P</span>
-                <b>PLAYER ONE</b>
-              </div>
-              <div className="versus">VS</div>
-              <div className="player player-two">
-                <span>2P</span>
-                <b>PLAYER TWO</b>
-              </div>
-              <div className="multi-foot">
-                <span>●</span> AMIGOS ONLINE <strong>EM BREVE</strong>
-              </div>
+            <div className="versus">VS</div>
+            <div className="player player-two">
+              <span>2P</span>
+              <b>PLAYER TWO</b>
             </div>
-          </section>
-        )}
+            <div className="multi-foot">
+              <span>●</span> CONVITES ENTRE AMIGOS <strong>ATIVO</strong>
+            </div>
+          </div>
+        </section>
 
         {activeNav === 'Meu perfil' && (
           <ProfilePage user={user} onLogin={() => setAuthOpen(true)} />
         )}
+
+        {activeNav === 'Amigos' && <FriendsPage user={user} onLogin={() => setAuthOpen(true)} />}
 
         {activeNav === 'Perfil público' && selectedProfileId && (
           <PublicProfilePage userId={selectedProfileId} onBack={() => setActiveNav('Ranking')} />

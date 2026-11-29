@@ -980,6 +980,150 @@
   border-radius: 3px;
   font-size: 7px;
 }
+.friends-page {
+  padding: 58px 0 70px;
+}
+.friends-page > p {
+  color: #a09eac;
+  font-size: 12px;
+  line-height: 1.7;
+  margin: 18px 0;
+}
+.friends-count {
+  color: #c7ff48;
+  font: 10px 'DM Mono';
+}
+.friends-search {
+  display: flex;
+  gap: 10px;
+  margin: 28px 0;
+}
+.friends-search input {
+  flex: 1;
+  min-width: 0;
+  border: 1px solid #302e3c;
+  background: #11111b;
+  color: #f4f2fb;
+  border-radius: 4px;
+  padding: 12px 14px;
+  font-size: 12px;
+}
+.friends-panel {
+  border: 1px solid #2b2937;
+  background: #11111a;
+  border-radius: 6px;
+  padding: 18px;
+  margin: 16px 0;
+}
+.friends-panel h3,
+.room-friend-invites > strong {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #c7ff48;
+  font: 9px 'DM Mono';
+  letter-spacing: 1px;
+  margin: 0 0 14px;
+}
+.friends-panel h3 span {
+  color: #f4f2fb;
+}
+.friends-panel > p {
+  color: #92909f;
+  font-size: 11px;
+}
+.friend-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 0;
+  border-top: 1px solid #282634;
+}
+.friend-row strong {
+  color: #eee;
+  font-size: 12px;
+}
+.friend-row small {
+  color: #898797;
+  font-size: 10px;
+  margin-left: auto;
+}
+.friend-row button,
+.room-friend-row button {
+  border: 1px solid #454252;
+  background: #1a1925;
+  color: #c7ff48;
+  border-radius: 4px;
+  padding: 7px 10px;
+  font-size: 10px;
+  cursor: pointer;
+}
+.friend-avatar {
+  width: 32px;
+  height: 32px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border: 1px solid #c7ff4850;
+  border-radius: 5px;
+  color: #c7ff48;
+  background: #c7ff4810;
+  font-weight: 700;
+}
+.friend-muted-button {
+  border: 1px solid #393746;
+  background: transparent;
+  color: #aaa8b5;
+  border-radius: 4px;
+  padding: 7px 10px;
+  font-size: 10px;
+  cursor: pointer;
+}
+.friend-invite-banner {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  padding: 13px;
+  margin-bottom: 14px;
+  border: 1px solid #c7ff4860;
+  background: #c7ff480c;
+  border-radius: 5px;
+}
+.friend-invite-banner div {
+  display: grid;
+  gap: 4px;
+}
+.friend-invite-banner strong {
+  font-size: 11px;
+  color: #f5f2ff;
+}
+.friend-invite-banner small {
+  font-size: 9px;
+  color: #aaa8b5;
+}
+.room-friend-invites {
+  margin: 15px 0;
+  padding: 13px;
+  border: 1px solid #302e3c;
+  border-radius: 5px;
+}
+.room-friend-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 0;
+  border-top: 1px solid #282634;
+  color: #ddd;
+  font-size: 11px;
+}
+.room-friend-invites > small {
+  display: block;
+  color: #c7ff48;
+  margin-top: 8px;
+}
 .footer {
   height: 65px;
   border-top: 1px solid #252431;

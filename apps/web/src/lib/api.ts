@@ -50,7 +50,7 @@ export type MatchHistoryEntry = {
   score: number
   startedAt: string
   endedAt: string | null
-  players: { user: { id: string; displayName: string }; score: number }[]
+  players: { user: { id: string | null; displayName: string }; score: number; isWinner: boolean }[]
 }
 
 export type MatchHistoryResponse = {

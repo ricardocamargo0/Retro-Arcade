@@ -17,17 +17,19 @@
 
 ## Rules and limitations
 
-- Match persistence currently records authenticated participants only.
-- If an opponent plays as a guest, the profile does not invent a win or loss result.
+- The existing production database still records authenticated participants only until the prepared migration is approved and applied.
+- After migration, a match with at least one authenticated player will retain both player rows, guest display names and the winner flag.
 - Pong leaderboard totals include completed matches and authenticated players only.
 - Snake leaderboard keeps its existing highest individual record rule.
-- No database migration was created or executed. Existing Prisma models are reused.
+- Friend search, incoming/outgoing requests, accept, decline and cancel flows.
+- Direct online Pong invitations to accepted friends, delivered to their active multiplayer session.
+- Guest participant names and winner flags are included in the prepared schema migration; authenticated match histories can show guest opponents.
+- A local Prisma migration is prepared but intentionally not applied to Neon; production migration requires explicit approval.
 - Match history requires an authenticated session and a connected database.
 
 ## Next steps
 
-1. Persist achievements and build a medal catalog.
-2. Add reliable match outcomes for guest opponents.
-3. Add profile preferences and privacy controls (requires a database migration).
-4. Add API-level tests for ranking, statistics and public-profile privacy; achievement rules already have unit coverage.
-5. Improve reconnect handling and multiplayer match integrity.
+1. Apply the prepared friends and guest-results migration to Neon after approval.
+2. Add persisted achievements and a medal catalog.
+3. Add API-level tests for friend requests, match statistics and public-profile privacy.
+4. Improve reconnect handling, presence and multiplayer match integrity.

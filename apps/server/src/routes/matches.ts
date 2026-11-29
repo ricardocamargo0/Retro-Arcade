@@ -50,14 +50,16 @@ router.get('/leaderboards/pong', requireDatabase, async (_request, response) => 
 
   const totals = await prisma.matchPlayer.groupBy({
     by: ['userId'],
-    where: { match: { gameId: game.id, status: 'finished' } },
+    where: { userId: { not: null }, match: { gameId: game.id, status: 'finished' } },
     _sum: { score: true },
     _count: { _all: true },
     orderBy: [{ _sum: { score: 'desc' } }, { _count: { userId: 'desc' } }],
     take: 10,
   })
   const users = await prisma.user.findMany({
-    where: { id: { in: totals.map((entry) => entry.userId) } },
+    where: {
+      id: { in: totals.map((entry) => entry.userId).filter((id): id is string => id !== null) },
+    },
     select: { id: true, displayName: true },
   })
   const userById = new Map(users.map((user) => [user.id, user]))
@@ -65,6 +67,7 @@ router.get('/leaderboards/pong', requireDatabase, async (_request, response) => 
   response.json({
     game: 'pong',
     entries: totals.flatMap((entry, index) => {
+      if (entry.userId === null) return []
       const user = userById.get(entry.userId)
       return user
         ? [
@@ -115,8 +118,9 @@ router.get('/matches/me', requireDatabase, requireAuth, async (request, response
       startedAt: match.startedAt,
       endedAt: match.endedAt,
       players: match.players.map((player) => ({
-        user: player.user,
+        user: player.user ?? { id: null, displayName: player.guestName ?? 'Visitante' },
         score: player.score,
+        isWinner: player.isWinner,
       })),
     })),
     summary: {
