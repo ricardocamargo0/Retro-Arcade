@@ -1,0 +1,41 @@
+{
+  "name": "retro-arcade",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "predev": "npm run build --workspace @retro-arcade/shared && npm run build --workspace @retro-arcade/game-engine && npm run prisma:generate --workspace @retro-arcade/server",
+    "predev:web": "npm run build --workspace @retro-arcade/shared && npm run build --workspace @retro-arcade/game-engine",
+    "predev:server": "npm run build --workspace @retro-arcade/shared && npm run build --workspace @retro-arcade/game-engine && npm run prisma:generate --workspace @retro-arcade/server",
+    "dev": "concurrently -n WEB,SERVER -c cyan,magenta \"npm run dev --workspace @retro-arcade/web\" \"npm run dev --workspace @retro-arcade/server\"",
+    "dev:web": "npm run dev --workspace @retro-arcade/web",
+    "dev:server": "npm run dev --workspace @retro-arcade/server",
+    "build": "npm run build --workspace @retro-arcade/shared && npm run build --workspace @retro-arcade/game-engine && npm run build --workspace @retro-arcade/web && npm run build --workspace @retro-arcade/server",
+    "typecheck": "npm run build --workspace @retro-arcade/shared && npm run build --workspace @retro-arcade/game-engine && npm run typecheck --workspace @retro-arcade/shared && npm run typecheck --workspace @retro-arcade/game-engine && npm run typecheck --workspace @retro-arcade/web && npm run typecheck --workspace @retro-arcade/server",
+    "lint": "npm run lint --workspace @retro-arcade/web && npm run lint --workspace @retro-arcade/server",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "db:generate": "npm run prisma:generate --workspace @retro-arcade/server",
+    "db:migrate": "npm run prisma:migrate --workspace @retro-arcade/server",
+    "db:deploy": "npm run prisma:deploy --workspace @retro-arcade/server"
+  },
+  "devDependencies": {
+    "concurrently": "^9.2.1",
+    "prettier": "^3.6.2",
+    "typescript": "^5.9.3"
+  },
+  "engines": {
+    "node": ">=22.0.0",
+    "npm": ">=10.0.0"
+  },
+  "allowScripts": {
+    "esbuild": true,
+    "prisma": true,
+    "@prisma/client@6.19.0": true,
+    "@prisma/engines": true
+  }
+}

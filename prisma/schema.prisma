@@ -1,0 +1,62 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String        @id @default(uuid())
+  displayName  String
+  email        String?       @unique
+  passwordHash String?
+  createdAt    DateTime      @default(now())
+  scores       Score[]
+  matches      MatchPlayer[]
+}
+
+model Game {
+  id      String  @id
+  slug    String  @unique
+  title   String
+  enabled Boolean @default(false)
+  scores  Score[]
+  matches Match[]
+}
+
+model Score {
+  id        String   @id @default(uuid())
+  userId    String
+  gameId    String
+  value     Int
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  game      Game     @relation(fields: [gameId], references: [id])
+
+  @@index([gameId, value])
+  @@index([userId, createdAt])
+  @@index([userId, gameId, value])
+}
+
+model Match {
+  id        String        @id @default(uuid())
+  gameId    String
+  status    String        @default("finished")
+  startedAt DateTime      @default(now())
+  endedAt   DateTime?
+  game      Game          @relation(fields: [gameId], references: [id])
+  players   MatchPlayer[]
+}
+
+model MatchPlayer {
+  id      String @id @default(uuid())
+  matchId String
+  userId  String
+  score   Int    @default(0)
+  match   Match  @relation(fields: [matchId], references: [id], onDelete: Cascade)
+  user    User   @relation(fields: [userId], references: [id])
+
+  @@unique([matchId, userId])
+}

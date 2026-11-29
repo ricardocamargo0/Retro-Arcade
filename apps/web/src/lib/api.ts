@@ -1,0 +1,44 @@
+const API_BASE = (import.meta.env.VITE_API_URL ?? '').replace(/\/$/, '')
+
+export class ApiError extends Error {
+  status: number
+  code?: string
+  constructor(message: string, status: number, code?: string) {
+    super(message)
+    this.name = 'ApiError'
+    this.status = status
+    this.code = code
+  }
+}
+
+export async function apiRequest<T>(path: string, options: RequestInit = {}): Promise<T> {
+  const response = await fetch(`${API_BASE}/api${path}`, {
+    ...options,
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json', ...options.headers },
+  })
+  if (response.status === 204) return undefined as T
+  const payload = await response.json().catch(() => ({}))
+  if (!response.ok) {
+    throw new ApiError(
+      payload.error ?? 'Não foi possível concluir a solicitação.',
+      response.status,
+      payload.code,
+    )
+  }
+  return payload as T
+}
+
+export type AuthUser = {
+  id: string
+  displayName: string
+  email: string | null
+  createdAt: string
+}
+
+export type LeaderboardEntry = {
+  rank: number
+  score: number
+  achievedAt: string
+  user: { id: string; displayName: string }
+}
