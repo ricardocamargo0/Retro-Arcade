@@ -11,10 +11,11 @@
     "preview": "vite preview --host 0.0.0.0"
   },
   "dependencies": {
-    "@retro-arcade/shared": "*",
     "@retro-arcade/game-engine": "*",
+    "@retro-arcade/shared": "*",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "react-dom": "^19.3.1",
+    "socket.io-client": "^4.8.4"
   },
   "devDependencies": {
     "@types/node": "^24.10.1",

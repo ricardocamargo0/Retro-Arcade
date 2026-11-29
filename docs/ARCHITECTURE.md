@@ -43,9 +43,13 @@ Salas públicas são listáveis e entram por matchmaking. Salas privadas usam c�
 
 Visitantes recebem identidade temporária sem privilégios de conta. Usuários autenticados podem persistir perfil, recordes e histórico. Segredos e tokens nunca são armazenados no frontend em texto puro.
 
-## Hospedagem gratuita
+## Hospedagem
 
-Frontend estático em Vercel Hobby; API persistente em um serviço Node com plano gratuito compatível com WebSockets; PostgreSQL em tier gratuito. Planos gratuitos podem suspender serviços, limitar conexões ou alterar cotas. Validar limites atuais antes do deploy e nunca prometer disponibilidade 24/7.
+- Frontend estático e API Node hospedados no Render.
+- PostgreSQL hospedado no Neon; a API usa `DATABASE_URL` para conexão pooled e `DIRECT_URL` para operações administrativas do Prisma.
+- Socket.IO atende conexões em tempo real pela API.
+- O estado transitório das salas permanece em memória no MVP, portanto a primeira versão multiplayer deve rodar em uma única instância da API. Redis/adaptador compartilhado será necessário antes de escalar horizontalmente.
+- Planos gratuitos podem suspender serviços, limitar conexões ou alterar cotas; não prometer disponibilidade 24/7.
 
 ## Segurança
 

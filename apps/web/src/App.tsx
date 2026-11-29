@@ -4,6 +4,7 @@ import { AuthPanel } from './AuthPanel'
 import { apiRequest, type AuthUser, type LeaderboardEntry } from './lib/api'
 import { SnakeGame } from './games/SnakeGame'
 import { PongGame } from './games/PongGame'
+import { RoomLobby } from './multiplayer/RoomLobby'
 import './App.css'
 
 type Filter = 'all' | 'solo' | 'multi' | 'available'
@@ -31,7 +32,6 @@ function App() {
   const [filter, setFilter] = useState<Filter>('all')
   const [search, setSearch] = useState('')
   const [notice, setNotice] = useState('')
-  const [roomCode, setRoomCode] = useState('')
   const [activeNav, setActiveNav] = useState('Início')
   const [activeGame, setActiveGame] = useState<'snake' | 'pong' | null>(null)
   const [user, setUser] = useState<AuthUser | null>(null)
@@ -92,12 +92,6 @@ function App() {
     window.setTimeout(() => setNotice(''), 3200)
   }
 
-  const createRoom = () => {
-    const code = Math.random().toString(36).slice(2, 7).toUpperCase()
-    setRoomCode(code)
-    showNotice(`Sala de demonstração criada: ${code}. O multiplayer será ativado na Fase 4.`)
-  }
-
   if (activeGame) {
     return (
       <main className="game-stage">
@@ -121,7 +115,15 @@ function App() {
   return (
     <div className="app-shell">
       <aside className="sidebar">
-        <a className="brand" href="#inicio" aria-label="Retro Arcade início">
+        <a
+          className="brand"
+          href="#inicio"
+          aria-label="Retro Arcade início"
+          onClick={(event) => {
+            event.preventDefault()
+            setActiveNav('Início')
+          }}
+        >
           <span className="brand-mark">
             R<span>A</span>
           </span>
@@ -141,7 +143,10 @@ function App() {
               key={label}
               href={href}
               className={activeNav === label ? 'nav-link active' : 'nav-link'}
-              onClick={() => setActiveNav(label)}
+              onClick={(event) => {
+                event.preventDefault()
+                setActiveNav(label)
+              }}
             >
               <span className="nav-icon">{icon}</span>
               {label}
@@ -154,7 +159,13 @@ function App() {
             <span className="promo-orbit">✦</span>
             <strong>O jogo nunca acaba.</strong>
             <p>Clássicos, novos desafios e diversão com a galera.</p>
-            <a href="#jogos">
+            <a
+              href="#jogos"
+              onClick={(event) => {
+                event.preventDefault()
+                setActiveNav('Explorar jogos')
+              }}
+            >
               Descobrir jogos <span>↗</span>
             </a>
           </div>
@@ -168,7 +179,7 @@ function App() {
         <header className="topbar">
           <div className="breadcrumb">
             <span>ARCADE</span>
-            <i>/</i> CENTRAL DE JOGOS
+            <i>/</i> {activeNav.toUpperCase()}
           </div>
           <div className="top-actions">
             <span className="top-status">
@@ -184,275 +195,318 @@ function App() {
           </div>
         </header>
         <nav className="mobile-nav" aria-label="Navegação móvel">
-          <a href="#inicio" onClick={() => setActiveNav('Início')}>
+          <a
+            href="#inicio"
+            className={activeNav === 'Início' ? 'active' : ''}
+            onClick={(event) => {
+              event.preventDefault()
+              setActiveNav('Início')
+            }}
+          >
             ⌂ <span>Início</span>
           </a>
-          <a href="#jogos" onClick={() => setActiveNav('Explorar jogos')}>
+          <a
+            href="#jogos"
+            className={activeNav === 'Explorar jogos' ? 'active' : ''}
+            onClick={(event) => {
+              event.preventDefault()
+              setActiveNav('Explorar jogos')
+            }}
+          >
             ▦ <span>Jogos</span>
           </a>
-          <a href="#multiplayer" onClick={() => setActiveNav('Multiplayer')}>
+          <a
+            href="#multiplayer"
+            className={activeNav === 'Multiplayer' ? 'active' : ''}
+            onClick={(event) => {
+              event.preventDefault()
+              setActiveNav('Multiplayer')
+            }}
+          >
             ◉ <span>Multiplayer</span>
           </a>
-          <a href="#ranking" onClick={() => setActiveNav('Ranking')}>
+          <a
+            href="#ranking"
+            className={activeNav === 'Ranking' ? 'active' : ''}
+            onClick={(event) => {
+              event.preventDefault()
+              setActiveNav('Ranking')
+            }}
+          >
             ♜ <span>Ranking</span>
           </a>
         </nav>
 
-        <section className="hero">
-          <div className="hero-grid" aria-hidden="true" />
-          <div className="hero-copy">
-            <div className="hero-kicker">
-              <span className="kicker-line" /> SEU FLIPERAMA, SEM SAIR DE CASA
-            </div>
-            <h1>
-              O passado
-              <br />
-              nunca foi tão <em>play.</em>
-            </h1>
-            <p>
-              Entre no clima dos clássicos. Jogue sozinho, desafie seus amigos e faça história no
-              seu próprio arcade.
-            </p>
-            <div className="hero-actions">
-              <a className="button-primary" href="#jogos">
-                <span>▶</span> Explorar jogos
-              </a>
-              <a className="button-ghost" href="#multiplayer">
-                Jogar com amigos <span>↗</span>
-              </a>
-            </div>
-            <div className="hero-stats">
-              <div>
-                <strong>08</strong>
-                <span>JOGOS NO CATÁLOGO</span>
+        {activeNav === 'Início' && (
+          <section className="hero">
+            <div className="hero-grid" aria-hidden="true" />
+            <div className="hero-copy">
+              <div className="hero-kicker">
+                <span className="kicker-line" /> SEU FLIPERAMA, SEM SAIR DE CASA
               </div>
-              <i />
-              <div>
-                <strong>∞</strong>
-                <span>DIVERSÃO</span>
-              </div>
-              <i />
-              <div>
-                <strong>2–4</strong>
-                <span>JOGADORES EM GRUPO</span>
-              </div>
-            </div>
-          </div>
-          <div className="hero-art" aria-label="Ilustração neon de fliperama retrô">
-            <div className="art-ring ring-one" />
-            <div className="art-ring ring-two" />
-            <div className="pixel-star star-one">✦</div>
-            <div className="pixel-star star-two">✧</div>
-            <div className="arcade-machine">
-              <div className="machine-top">
-                <span>RETRO ARCADE</span>
-                <b>● ● ●</b>
-              </div>
-              <div className="machine-screen">
-                <div className="screen-scan" />
-                <span className="screen-ghost">
-                  INSERT
-                  <br />
-                  COIN
-                </span>
-                <span className="screen-pac">◕</span>
-              </div>
-              <div className="machine-controls">
-                <span className="joystick" />
-                <span className="control-dot pink" />
-                <span className="control-dot cyan" />
-                <span className="control-dot lime" />
-              </div>
-              <div className="machine-slot" />
-            </div>
-            <div className="floating-chip chip-left">
-              8-BIT
-              <br />
-              <b>POWER</b>
-            </div>
-            <div className="floating-chip chip-right">
-              <span>★</span> PLAYER 01
-            </div>
-            <div className="art-caption">
-              PRESS START TO PLAY <span>_</span>
-            </div>
-          </div>
-          <div className="hero-bottom-line">
-            <span>EST. 1985</span>
-            <span>PIXELS • NOSTALGIA • COMPETIÇÃO</span>
-            <span>SCROLL TO EXPLORE ↓</span>
-          </div>
-        </section>
-
-        <section className="games-section section-block" id="jogos">
-          <div className="section-heading">
-            <div>
-              <div className="section-kicker">ESCOLHA SUA PRÓXIMA AVENTURA</div>
-              <h2>
-                Explore o <span>catálogo.</span>
-              </h2>
-            </div>
-            <a
-              className="text-link"
-              href="#jogos"
-              onClick={() => {
-                setFilter('all')
-                setSearch('')
-              }}
-            >
-              Ver todos os jogos <span>↗</span>
-            </a>
-          </div>
-          <div className="catalog-toolbar">
-            <div className="filter-tabs" role="group" aria-label="Filtrar jogos">
-              {filters.map((item) => (
-                <button
-                  key={item.id}
-                  className={filter === item.id ? 'filter-tab selected' : 'filter-tab'}
-                  onClick={() => setFilter(item.id)}
-                >
-                  {item.label}
+              <h1>
+                O passado
+                <br />
+                nunca foi tão <em>play.</em>
+              </h1>
+              <p>
+                Entre no clima dos clássicos. Jogue sozinho, desafie seus amigos e faça história no
+                seu próprio arcade.
+              </p>
+              <div className="hero-actions">
+                <button className="button-primary" onClick={() => setActiveNav('Explorar jogos')}>
+                  <span>▶</span> Explorar jogos
                 </button>
-              ))}
-            </div>
-            <label className="search-box">
-              <span>⌕</span>
-              <input
-                value={search}
-                onChange={(event) => setSearch(event.target.value)}
-                placeholder="Buscar jogo..."
-                aria-label="Buscar jogo"
-              />
-              <kbd>⌘ K</kbd>
-            </label>
-          </div>
-          <div className="game-grid">
-            {games.map((game, index) => {
-              const visual = visuals[game.id] ?? visuals.snake
-              return (
-                <article
-                  className={`game-card ${visual.color} ${game.status === 'available' ? 'playable' : ''}`}
-                  key={game.id}
-                  style={{ animationDelay: `${index * 55}ms` }}
-                  onClick={() => {
-                    if (game.id === 'snake' || game.id === 'pong') setActiveGame(game.id)
-                  }}
-                  onKeyDown={(event) => {
-                    if (
-                      (event.key === 'Enter' || event.key === ' ') &&
-                      (game.id === 'snake' || game.id === 'pong')
-                    )
-                      setActiveGame(game.id)
-                  }}
-                  role={game.id === 'snake' || game.id === 'pong' ? 'button' : undefined}
-                  tabIndex={game.id === 'snake' || game.id === 'pong' ? 0 : undefined}
-                  aria-label={
-                    game.id === 'snake' || game.id === 'pong' ? `Jogar ${game.title}` : undefined
-                  }
+                <button
+                  className="button-secondary hero-friends-button"
+                  onClick={() => setActiveNav('Multiplayer')}
                 >
-                  <div className="game-art">
-                    <span className="game-genre">{visual.genre}</span>
-                    <span className="game-number">0{index + 1}</span>
-                    <div className="game-art-grid" />
-                    <span className="game-emoji">{visual.icon}</span>
-                    <span className="art-spark spark-a">✦</span>
-                    <span className="art-spark spark-b">✧</span>
-                    <span className="game-status">
-                      {game.status === 'in-development'
-                        ? 'EM DESENVOLVIMENTO'
-                        : game.status === 'available'
-                          ? 'DISPONÍVEL'
-                          : 'EM BREVE'}
-                    </span>
-                  </div>
-                  <div className="game-info">
-                    <div>
-                      <h3>{game.title}</h3>
-                      <p>{game.description}</p>
-                    </div>
-                    <span className="game-arrow">↗</span>
-                  </div>
-                  <div className="game-meta">
-                    <span>♙ {visual.players}</span>
-                    <span>{game.modes.includes('multiplayer') ? '◉ SOLO + MULTI' : '◉ SOLO'}</span>
-                  </div>
-                </article>
-              )
-            })}
-            {games.length === 0 && (
-              <div className="empty-state">Nenhum jogo encontrado. Tente outro nome ou filtro.</div>
-            )}
-          </div>
-        </section>
-
-        <section className="multiplayer-section section-block" id="multiplayer">
-          <div className="multiplayer-copy">
-            <div className="section-kicker">A DIVERSÃO É MELHOR EM GRUPO</div>
-            <h2>
-              Chame a galera.
-              <br />
-              <span>Comece a partida.</span>
-            </h2>
-            <p>
-              Prepare o controle, reúna os amigos e transforme qualquer pausa em uma disputa
-              lendária.
-            </p>
-            <button className="button-primary" onClick={createRoom}>
-              ＋ Criar uma sala <span>↗</span>
-            </button>
-            {roomCode && (
-              <div className="room-code">
-                CÓDIGO DA SALA <strong>{roomCode}</strong>
+                  Jogar com amigos <span>↗</span>
+                </button>
               </div>
-            )}
-          </div>
-          <div className="multiplayer-visual">
-            <div className="multi-glow" />
-            <div className="player player-one">
-              <span>1P</span>
-              <b>PLAYER ONE</b>
+              <div className="hero-stats">
+                <div>
+                  <strong>08</strong>
+                  <span>JOGOS NO CATÁLOGO</span>
+                </div>
+                <i />
+                <div>
+                  <strong>∞</strong>
+                  <span>DIVERSÃO</span>
+                </div>
+                <i />
+                <div>
+                  <strong>2–4</strong>
+                  <span>JOGADORES EM GRUPO</span>
+                </div>
+              </div>
             </div>
-            <div className="versus">VS</div>
-            <div className="player player-two">
-              <span>2P</span>
-              <b>PLAYER TWO</b>
+            <div className="hero-art" aria-label="Ilustração neon de fliperama retrô">
+              <div className="art-ring ring-one" />
+              <div className="art-ring ring-two" />
+              <div className="pixel-star star-one">✦</div>
+              <div className="pixel-star star-two">✧</div>
+              <div className="arcade-machine">
+                <div className="machine-top">
+                  <span>RETRO ARCADE</span>
+                  <b>● ● ●</b>
+                </div>
+                <div className="machine-screen">
+                  <div className="screen-scan" />
+                  <span className="screen-ghost">
+                    INSERT
+                    <br />
+                    COIN
+                  </span>
+                  <span className="screen-pac">◕</span>
+                </div>
+                <div className="machine-controls">
+                  <span className="joystick" />
+                  <span className="control-dot pink" />
+                  <span className="control-dot cyan" />
+                  <span className="control-dot lime" />
+                </div>
+                <div className="machine-slot" />
+              </div>
+              <div className="floating-chip chip-left">
+                8-BIT
+                <br />
+                <b>POWER</b>
+              </div>
+              <div className="floating-chip chip-right">
+                <span>★</span> PLAYER 01
+              </div>
+              <div className="art-caption">
+                PRESS START TO PLAY <span>_</span>
+              </div>
             </div>
-            <div className="multi-foot">
-              <span>●</span> AMIGOS ONLINE <strong>EM BREVE</strong>
+            <div className="hero-bottom-line">
+              <span>EST. 1985</span>
+              <span>PIXELS • NOSTALGIA • COMPETIÇÃO</span>
+              <span>SCROLL TO EXPLORE ↓</span>
             </div>
-          </div>
-        </section>
+          </section>
+        )}
 
-        <section className="bottom-strip ranking-strip" id="ranking">
-          <div className="strip-icon">🏆</div>
-          <div className="ranking-content">
-            <strong>Ranking global — Snake</strong>
-            <p>
-              {leaderboard.length
-                ? 'Os melhores recordes da comunidade.'
-                : 'Os recordes aparecem aqui quando o banco de dados estiver conectado e houver pontuações salvas.'}
-            </p>
-            {leaderboard.length > 0 && (
-              <ol className="ranking-list">
-                {leaderboard.slice(0, 5).map((entry) => (
-                  <li key={entry.user.id}>
-                    <span>
-                      #{entry.rank} {entry.user.displayName}
-                    </span>
-                    <b>{entry.score.toLocaleString('pt-BR')}</b>
-                  </li>
+        {activeNav === 'Explorar jogos' && (
+          <section className="games-section section-block page-section" id="jogos">
+            <div className="section-heading">
+              <div>
+                <div className="section-kicker">ESCOLHA SUA PRÓXIMA AVENTURA</div>
+                <h2>
+                  Explore o <span>catálogo.</span>
+                </h2>
+              </div>
+              <a
+                className="text-link"
+                href="#jogos"
+                onClick={() => {
+                  setFilter('all')
+                  setSearch('')
+                }}
+              >
+                Ver todos os jogos <span>↗</span>
+              </a>
+            </div>
+            <div className="catalog-toolbar">
+              <div className="filter-tabs" role="group" aria-label="Filtrar jogos">
+                {filters.map((item) => (
+                  <button
+                    key={item.id}
+                    className={filter === item.id ? 'filter-tab selected' : 'filter-tab'}
+                    onClick={() => setFilter(item.id)}
+                  >
+                    {item.label}
+                  </button>
                 ))}
-              </ol>
+              </div>
+              <label className="search-box">
+                <span>⌕</span>
+                <input
+                  value={search}
+                  onChange={(event) => setSearch(event.target.value)}
+                  placeholder="Buscar jogo..."
+                  aria-label="Buscar jogo"
+                />
+                <kbd>⌘ K</kbd>
+              </label>
+            </div>
+            <div className="game-grid">
+              {games.map((game, index) => {
+                const visual = visuals[game.id] ?? visuals.snake
+                return (
+                  <article
+                    className={`game-card ${visual.color} ${game.status === 'available' ? 'playable' : ''}`}
+                    key={game.id}
+                    style={{ animationDelay: `${index * 55}ms` }}
+                    onClick={() => {
+                      if (game.id === 'snake' || game.id === 'pong') setActiveGame(game.id)
+                    }}
+                    onKeyDown={(event) => {
+                      if (
+                        (event.key === 'Enter' || event.key === ' ') &&
+                        (game.id === 'snake' || game.id === 'pong')
+                      )
+                        setActiveGame(game.id)
+                    }}
+                    role={game.id === 'snake' || game.id === 'pong' ? 'button' : undefined}
+                    tabIndex={game.id === 'snake' || game.id === 'pong' ? 0 : undefined}
+                    aria-label={
+                      game.id === 'snake' || game.id === 'pong' ? `Jogar ${game.title}` : undefined
+                    }
+                  >
+                    <div className="game-art">
+                      <span className="game-genre">{visual.genre}</span>
+                      <span className="game-number">0{index + 1}</span>
+                      <div className="game-art-grid" />
+                      <span className="game-emoji">{visual.icon}</span>
+                      <span className="art-spark spark-a">✦</span>
+                      <span className="art-spark spark-b">✧</span>
+                      <span className="game-status">
+                        {game.status === 'in-development'
+                          ? 'EM DESENVOLVIMENTO'
+                          : game.status === 'available'
+                            ? 'DISPONÍVEL'
+                            : 'EM BREVE'}
+                      </span>
+                    </div>
+                    <div className="game-info">
+                      <div>
+                        <h3>{game.title}</h3>
+                        <p>{game.description}</p>
+                      </div>
+                      <span className="game-arrow">↗</span>
+                    </div>
+                    <div className="game-meta">
+                      <span>♙ {visual.players}</span>
+                      <span>
+                        {game.modes.includes('multiplayer') ? '◉ SOLO + MULTI' : '◉ SOLO'}
+                      </span>
+                    </div>
+                  </article>
+                )
+              })}
+              {games.length === 0 && (
+                <div className="empty-state">
+                  Nenhum jogo encontrado. Tente outro nome ou filtro.
+                </div>
+              )}
+            </div>
+          </section>
+        )}
+
+        {activeNav === 'Multiplayer' && (
+          <section className="multiplayer-section section-block page-section" id="multiplayer">
+            <div className="multiplayer-copy">
+              <div className="section-kicker">A DIVERSÃO É MELHOR EM GRUPO</div>
+              <h2>
+                Chame a galera.
+                <br />
+                <span>Comece a partida.</span>
+              </h2>
+              <p>
+                Prepare o controle, reúna os amigos e transforme qualquer pausa em uma disputa
+                lendária.
+              </p>
+              <RoomLobby playerName={user?.displayName ?? 'Visitante'} />
+            </div>
+            <div className="multiplayer-visual">
+              <div className="multi-glow" />
+              <div className="player player-one">
+                <span>1P</span>
+                <b>PLAYER ONE</b>
+              </div>
+              <div className="versus">VS</div>
+              <div className="player player-two">
+                <span>2P</span>
+                <b>PLAYER TWO</b>
+              </div>
+              <div className="multi-foot">
+                <span>●</span> AMIGOS ONLINE <strong>EM BREVE</strong>
+              </div>
+            </div>
+          </section>
+        )}
+
+        {activeNav === 'Ranking' && (
+          <section className="bottom-strip ranking-strip page-section" id="ranking">
+            <div className="strip-icon">🏆</div>
+            <div className="ranking-content">
+              <strong>Ranking global — Snake</strong>
+              <p>
+                {leaderboard.length
+                  ? 'Os melhores recordes da comunidade.'
+                  : 'Os recordes aparecem aqui quando o banco de dados estiver conectado e houver pontuações salvas.'}
+              </p>
+              {leaderboard.length > 0 && (
+                <ol className="ranking-list">
+                  {leaderboard.slice(0, 5).map((entry) => (
+                    <li key={entry.user.id}>
+                      <span>
+                        #{entry.rank} {entry.user.displayName}
+                      </span>
+                      <b>{entry.score.toLocaleString('pt-BR')}</b>
+                    </li>
+                  ))}
+                </ol>
+              )}
+            </div>
+            {!user && (
+              <button className="coming-soon ranking-join" onClick={() => setAuthOpen(true)}>
+                ENTRAR PARA COMPETIR
+              </button>
             )}
-          </div>
-          {!user && (
-            <button className="coming-soon ranking-join" onClick={() => setAuthOpen(true)}>
-              ENTRAR PARA COMPETIR
-            </button>
-          )}
-        </section>
+          </section>
+        )}
         <footer className="footer">
-          <a className="footer-brand" href="#inicio">
+          <a
+            className="footer-brand"
+            href="#inicio"
+            onClick={(event) => {
+              event.preventDefault()
+              setActiveNav('Início')
+            }}
+          >
             RETRO<span>ARCADE</span>
           </a>
           <span>FEITO PARA QUEM NUNCA PAROU DE JOGAR.</span>

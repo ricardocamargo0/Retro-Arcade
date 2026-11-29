@@ -1,0 +1,39 @@
+services:
+  - type: web
+    name: retro-arcade-api
+    runtime: node
+    plan: free
+    region: ohio
+    buildCommand: npm ci --include=dev && npm run build --workspace @retro-arcade/shared && npm run build --workspace @retro-arcade/game-engine && npm run prisma:generate --workspace @retro-arcade/server && npm run build --workspace @retro-arcade/server
+    startCommand: npm run db:deploy && npm run start --workspace @retro-arcade/server
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        sync: false
+      - key: DIRECT_URL
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: CLIENT_ORIGIN
+        fromService:
+          type: web
+          name: retro-arcade-web
+          envVarKey: RENDER_EXTERNAL_URL
+
+  - type: web
+    name: retro-arcade-web
+    runtime: static
+    buildCommand: npm ci --include=dev && npm run build --workspace @retro-arcade/shared && npm run build --workspace @retro-arcade/game-engine && npm run build --workspace @retro-arcade/web
+    staticPublishPath: apps/web/dist
+    envVars:
+      - key: VITE_API_URL
+        fromService:
+          type: web
+          name: retro-arcade-api
+          envVarKey: RENDER_EXTERNAL_URL
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html

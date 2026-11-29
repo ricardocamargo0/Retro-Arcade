@@ -83,7 +83,9 @@ export function SnakeGame({
   const [best, setBest] = useState(() => Number(localStorage.getItem('retro-snake-best') || 0))
   const onGameOverRef = useRef(onGameOver)
 
-  useEffect(() => { onGameOverRef.current = onGameOver }, [onGameOver])
+  useEffect(() => {
+    onGameOverRef.current = onGameOver
+  }, [onGameOver])
   useEffect(() => {
     if (status === 'over' || status === 'complete') onGameOverRef.current?.(score)
   }, [status, score])
@@ -92,25 +94,34 @@ export function SnakeGame({
     if (!isOppositeDirection(directionRef.current, next)) directionRef.current = next
   }, [])
 
-  const startGame = useCallback((selectedMode: SnakeMode = mode) => {
-    const initialObstacles = selectedMode === 'levels' ? createObstacles(1) : []
-    setMode(selectedMode)
-    setSnake(START)
-    setObstacles(initialObstacles)
-    setFood(randomFood(START, initialObstacles))
-    directionRef.current = 'right'
-    setScore(0)
-    setLevel(1)
-    setStatus('running')
-  }, [mode])
+  const startGame = useCallback(
+    (selectedMode: SnakeMode = mode) => {
+      const initialObstacles = selectedMode === 'levels' ? createObstacles(1) : []
+      setMode(selectedMode)
+      setSnake(START)
+      setObstacles(initialObstacles)
+      setFood(randomFood(START, initialObstacles))
+      directionRef.current = 'right'
+      setScore(0)
+      setLevel(1)
+      setStatus('running')
+    },
+    [mode],
+  )
 
   const reset = useCallback(() => startGame(mode), [mode, startGame])
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       const keys: Record<string, Direction> = {
-        ArrowUp: 'up', w: 'up', ArrowDown: 'down', s: 'down',
-        ArrowLeft: 'left', a: 'left', ArrowRight: 'right', d: 'right',
+        ArrowUp: 'up',
+        w: 'up',
+        ArrowDown: 'down',
+        s: 'down',
+        ArrowLeft: 'left',
+        a: 'left',
+        ArrowRight: 'right',
+        d: 'right',
       }
       const next = keys[event.key]
       if (next) {
@@ -121,7 +132,11 @@ export function SnakeGame({
       if (event.code === 'Space') {
         event.preventDefault()
         setStatus((value) =>
-          value === 'running' ? 'paused' : value === 'paused' || value === 'ready' ? 'running' : value,
+          value === 'running'
+            ? 'paused'
+            : value === 'paused' || value === 'ready'
+              ? 'running'
+              : value,
         )
       }
     }
@@ -131,52 +146,69 @@ export function SnakeGame({
 
   useEffect(() => {
     if (status !== 'running') return
-    const timer = window.setInterval(() => {
-      setSnake((current) => {
-        const rawHead = nextGridPoint(current[0], directionRef.current)
-        const head = mode === 'no-walls'
-          ? { x: (rawHead.x + SIZE) % SIZE, y: (rawHead.y + SIZE) % SIZE }
-          : rawHead
-        const ate = head.x === food.x && head.y === food.y
-        const body = ate ? current : current.slice(0, -1)
-        const hitWall = mode !== 'no-walls' &&
-          (head.x < 0 || head.y < 0 || head.x >= SIZE || head.y >= SIZE)
-        const hitBody = body.some((part) => part.x === head.x && part.y === head.y)
-        const hitObstacle = obstacles.some((part) => part.x === head.x && part.y === head.y)
-        if (hitWall || hitBody || hitObstacle) {
-          setStatus('over')
-          return current
-        }
-
-        const next = [head, ...current]
-        if (!ate) next.pop()
-        else {
-          const updatedScore = score + 10
-          setScore(updatedScore)
-          setBest((record) => {
-            const high = Math.max(record, updatedScore)
-            localStorage.setItem('retro-snake-best', String(high))
-            return high
-          })
-          if (mode === 'levels') {
-            const nextLevel = Math.min(30, Math.floor(updatedScore / 50) + 1)
-            if (nextLevel > level) {
-              setLevel(nextLevel)
-              const nextObstacles = createObstacles(nextLevel)
-              setObstacles(nextObstacles)
-            }
-            if (updatedScore >= 1500) setStatus('complete')
+    const timer = window.setInterval(
+      () => {
+        setSnake((current) => {
+          const rawHead = nextGridPoint(current[0], directionRef.current)
+          const head =
+            mode === 'no-walls'
+              ? { x: (rawHead.x + SIZE) % SIZE, y: (rawHead.y + SIZE) % SIZE }
+              : rawHead
+          const ate = head.x === food.x && head.y === food.y
+          const body = ate ? current : current.slice(0, -1)
+          const hitWall =
+            mode !== 'no-walls' && (head.x < 0 || head.y < 0 || head.x >= SIZE || head.y >= SIZE)
+          const hitBody = body.some((part) => part.x === head.x && part.y === head.y)
+          const hitObstacle = obstacles.some((part) => part.x === head.x && part.y === head.y)
+          if (hitWall || hitBody || hitObstacle) {
+            setStatus('over')
+            return current
           }
-          setFood(randomFood(next, mode === 'levels' ? createObstacles(Math.min(30, Math.floor(updatedScore / 50) + 1)) : obstacles))
-        }
-        return next
-      })
-    }, Math.max(92, 155 - Math.min(18, Math.floor(score / 10)) * 3 - (mode === 'levels' ? (level - 1) * 0.6 : 0)))
+
+          const next = [head, ...current]
+          if (!ate) next.pop()
+          else {
+            const updatedScore = score + 10
+            setScore(updatedScore)
+            setBest((record) => {
+              const high = Math.max(record, updatedScore)
+              localStorage.setItem('retro-snake-best', String(high))
+              return high
+            })
+            if (mode === 'levels') {
+              const nextLevel = Math.min(30, Math.floor(updatedScore / 50) + 1)
+              if (nextLevel > level) {
+                setLevel(nextLevel)
+                const nextObstacles = createObstacles(nextLevel)
+                setObstacles(nextObstacles)
+              }
+              if (updatedScore >= 1500) setStatus('complete')
+            }
+            setFood(
+              randomFood(
+                next,
+                mode === 'levels'
+                  ? createObstacles(Math.min(30, Math.floor(updatedScore / 50) + 1))
+                  : obstacles,
+              ),
+            )
+          }
+          return next
+        })
+      },
+      Math.max(
+        92,
+        155 -
+          Math.min(18, Math.floor(score / 10)) * 3 -
+          (mode === 'levels' ? (level - 1) * 0.6 : 0),
+      ),
+    )
     return () => window.clearInterval(timer)
   }, [status, food, score, mode, obstacles, level])
 
   const cells = Array.from({ length: SIZE * SIZE }, (_, index) => ({
-    x: index % SIZE, y: Math.floor(index / SIZE),
+    x: index % SIZE,
+    y: Math.floor(index / SIZE),
   }))
 
   return (
@@ -184,12 +216,22 @@ export function SnakeGame({
       <div className="game-toolbar">
         <div>
           <span className="eyebrow">ARCADE / 001</span>
-          <h2>Snake <small>{MODE_LABELS[mode].toUpperCase()}</small></h2>
+          <h2>
+            Snake <small>{MODE_LABELS[mode].toUpperCase()}</small>
+          </h2>
         </div>
         <div className="game-scores">
-          <span>PONTOS <b>{score}</b></span>
-          {mode === 'levels' && <span>FASE <b>{level}/30</b></span>}
-          <span>RECORDE <b>{best}</b></span>
+          <span>
+            PONTOS <b>{score}</b>
+          </span>
+          {mode === 'levels' && (
+            <span>
+              FASE <b>{level}/30</b>
+            </span>
+          )}
+          <span>
+            RECORDE <b>{best}</b>
+          </span>
         </div>
       </div>
 
@@ -200,27 +242,51 @@ export function SnakeGame({
             <button
               key={option}
               className={mode === option ? 'selected' : ''}
-              onClick={() => { if (status !== 'running') setMode(option) }}
+              onClick={() => {
+                if (status !== 'running') setMode(option)
+              }}
               disabled={status === 'running'}
             >
               {MODE_LABELS[option]}
-              <small>{option === 'classic' ? 'Paredes eliminam' : option === 'no-walls' ? 'Atravesse as bordas' : '30 fases e obstáculos'}</small>
+              <small>
+                {option === 'classic'
+                  ? 'Paredes eliminam'
+                  : option === 'no-walls'
+                    ? 'Atravesse as bordas'
+                    : '30 fases e obstáculos'}
+              </small>
             </button>
           ))}
         </div>
       </div>
 
       <div className="snake-board-wrap">
-        <div className={`snake-board ${mode === 'no-walls' ? 'wrap-mode' : ''}`} role="img" aria-label={`Tabuleiro Snake, pontuação ${score}`}>
+        <div
+          className={`snake-board ${mode === 'no-walls' ? 'wrap-mode' : ''}`}
+          role="img"
+          aria-label={`Tabuleiro Snake, pontuação ${score}`}
+        >
           {cells.map((cell) => {
             const head = snake[0].x === cell.x && snake[0].y === cell.y
-            const body = snake.some((part, index) => index > 0 && part.x === cell.x && part.y === cell.y)
+            const body = snake.some(
+              (part, index) => index > 0 && part.x === cell.x && part.y === cell.y,
+            )
             const isFood = food.x === cell.x && food.y === cell.y
             const isObstacle = obstacles.some((part) => part.x === cell.x && part.y === cell.y)
             return (
               <span
                 key={cell.y * SIZE + cell.x}
-                className={head ? 'snake-cell head' : body ? 'snake-cell body' : isFood ? 'snake-cell food' : isObstacle ? 'snake-cell obstacle' : 'snake-cell'}
+                className={
+                  head
+                    ? 'snake-cell head'
+                    : body
+                      ? 'snake-cell body'
+                      : isFood
+                        ? 'snake-cell food'
+                        : isObstacle
+                          ? 'snake-cell obstacle'
+                          : 'snake-cell'
+                }
               />
             )
           })}
@@ -229,16 +295,41 @@ export function SnakeGame({
           <div className="game-overlay">
             <div className="overlay-panel">
               <span className="eyebrow">
-                {status === 'over' ? 'FIM DE JOGO' : status === 'complete' ? 'CAMPEÃO!' : status === 'paused' ? 'PAUSADO' : 'PRONTO?'}
+                {status === 'over'
+                  ? 'FIM DE JOGO'
+                  : status === 'complete'
+                    ? 'CAMPEÃO!'
+                    : status === 'paused'
+                      ? 'PAUSADO'
+                      : 'PRONTO?'}
               </span>
               <h3>
-                {status === 'over' ? 'Boa tentativa!' : status === 'complete' ? '30 fases concluídas!' : status === 'paused' ? 'Respire.' : 'Vamos jogar?'}
+                {status === 'over'
+                  ? 'Boa tentativa!'
+                  : status === 'complete'
+                    ? '30 fases concluídas!'
+                    : status === 'paused'
+                      ? 'Respire.'
+                      : 'Vamos jogar?'}
               </h3>
               <p>
-                {status === 'over' ? `Você fez ${score} pontos.` : status === 'complete' ? 'Você dominou todos os desafios.' : 'Use as setas ou WASD para movimentar.'}
+                {status === 'over'
+                  ? `Você fez ${score} pontos.`
+                  : status === 'complete'
+                    ? 'Você dominou todos os desafios.'
+                    : 'Use as setas ou WASD para movimentar.'}
               </p>
-              <button className="button-primary" onClick={status === 'over' || status === 'complete' ? reset : () => setStatus('running')}>
-                {status === 'over' || status === 'complete' ? '↻ Jogar novamente' : status === 'paused' ? '▶ Continuar' : '▶ Começar'}
+              <button
+                className="button-primary"
+                onClick={
+                  status === 'over' || status === 'complete' ? reset : () => setStatus('running')
+                }
+              >
+                {status === 'over' || status === 'complete'
+                  ? '↻ Jogar novamente'
+                  : status === 'paused'
+                    ? '▶ Continuar'
+                    : '▶ Começar'}
               </button>
             </div>
           </div>
@@ -248,27 +339,50 @@ export function SnakeGame({
       {mode === 'levels' && (
         <div className="snake-level-progress">
           <span>FASE {level} DE 30</span>
-          <div><i style={{ width: `${(score % 50) * 2}%` }} /></div>
+          <div>
+            <i style={{ width: `${(score % 50) * 2}%` }} />
+          </div>
           <span>{Math.max(0, 50 - (score % 50))} pts para próxima</span>
         </div>
       )}
 
       <div className="game-controls">
-        <div className="control-hint">⌨ SETAS / WASD <span>•</span> ESPAÇO PAUSA</div>
+        <div className="control-hint">
+          ⌨ SETAS / WASD <span>•</span> ESPAÇO PAUSA
+        </div>
         <div className="dpad">
-          <button onClick={() => turn('up')} aria-label="Cima">↑</button>
+          <button onClick={() => turn('up')} aria-label="Cima">
+            ↑
+          </button>
           <div>
-            <button onClick={() => turn('left')} aria-label="Esquerda">←</button>
-            <button onClick={() => turn('down')} aria-label="Baixo">↓</button>
-            <button onClick={() => turn('right')} aria-label="Direita">→</button>
+            <button onClick={() => turn('left')} aria-label="Esquerda">
+              ←
+            </button>
+            <button onClick={() => turn('down')} aria-label="Baixo">
+              ↓
+            </button>
+            <button onClick={() => turn('right')} aria-label="Direita">
+              →
+            </button>
           </div>
         </div>
         <div className="control-actions">
-          <button onClick={() => setStatus((value) => value === 'running' ? 'paused' : value === 'paused' ? 'running' : value)}> {status === 'running' ? 'Ⅱ Pausar' : '▶ Continuar'} </button>
+          <button
+            onClick={() =>
+              setStatus((value) =>
+                value === 'running' ? 'paused' : value === 'paused' ? 'running' : value,
+              )
+            }
+          >
+            {' '}
+            {status === 'running' ? 'Ⅱ Pausar' : '▶ Continuar'}{' '}
+          </button>
           <button onClick={reset}>↻ Reiniciar</button>
         </div>
       </div>
-      <button className="back-to-arcade" onClick={onExit}>← Voltar ao fliperama</button>
+      <button className="back-to-arcade" onClick={onExit}>
+        ← Voltar ao fliperama
+      </button>
     </div>
   )
 }

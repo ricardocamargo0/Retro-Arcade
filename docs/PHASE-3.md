@@ -43,4 +43,6 @@ Para produção, configure DATABASE_URL e JWT_SECRET nas variáveis secretas do 
 - A API valida a origem e limita tentativas de autenticação.
 - Pontuações enviadas por jogos executados no cliente ainda são valores reportados pelo navegador e podem ser adulteradas. O ranking deve ser tratado como recreativo até a validação autoritativa de partidas na Fase 4.
 - Não existe recuperação de senha ou verificação de e-mail nesta etapa.
-- O banco real não foi conectado nem migrado nesta execução: não havia .env local/DATABASE_URL disponível. A migration foi gerada, mas não aplicada a nenhum banco.
+- A etapa foi posteriormente configurada e validada em produção: API no Render conectada ao Neon PostgreSQL, health retornando `database: connected`, cadastro/login/logout funcionando e pontuações persistindo após nova sessão.
+- O `.env` local não contém credenciais do banco de produção; a execução local da API pode iniciar sem persistência (`DATABASE_URL` ausente), sem afetar o banco hospedado.
+- A Fase 3 está concluída. A validação autoritativa das partidas multiplayer permanece na Fase 4.
