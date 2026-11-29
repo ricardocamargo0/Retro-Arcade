@@ -5,6 +5,15 @@ import { requireDatabase } from '../middleware/require-database.js'
 
 const router = Router()
 
+async function getPongRating(userId: string): Promise<number> {
+  const results = await prisma.matchPlayer.findMany({
+    where: { userId, match: { status: 'finished', game: { slug: 'pong' } } },
+    orderBy: [{ match: { startedAt: 'asc' } }, { matchId: 'asc' }],
+    select: { score: true },
+  })
+  return results.reduce((rating, result) => Math.max(0, rating + result.score), 0)
+}
+
 router.get('/profiles/:userId', requireDatabase, async (request, response) => {
   const userId = request.params.userId
   if (typeof userId !== 'string') {
@@ -21,19 +30,22 @@ router.get('/profiles/:userId', requireDatabase, async (request, response) => {
     return
   }
 
-  const aggregate = await prisma.matchPlayer.aggregate({
-    where: { userId: user.id, match: { status: 'finished' } },
-    _count: { _all: true },
-    _sum: { score: true },
-    _max: { score: true },
-  })
+  const [aggregate, pongRating] = await Promise.all([
+    prisma.matchPlayer.aggregate({
+      where: { userId: user.id, match: { status: 'finished' } },
+      _count: { _all: true },
+      _sum: { score: true },
+      _max: { score: true },
+    }),
+    getPongRating(user.id),
+  ])
 
   response.json({
     user,
     summary: {
       totalMatches: aggregate._count._all,
-      totalPoints: aggregate._sum.score ?? 0,
-      bestScore: aggregate._max.score ?? 0,
+      totalPoints: pongRating,
+      bestScore: Math.max(0, aggregate._max.score ?? 0),
     },
   })
 })
@@ -48,33 +60,39 @@ router.get('/leaderboards/pong', requireDatabase, async (_request, response) => 
     return
   }
 
-  const totals = await prisma.matchPlayer.groupBy({
-    by: ['userId'],
+  const matchPlayers = await prisma.matchPlayer.findMany({
     where: { userId: { not: null }, match: { gameId: game.id, status: 'finished' } },
-    _sum: { score: true },
-    _count: { _all: true },
-    orderBy: [{ _sum: { score: 'desc' } }, { _count: { userId: 'desc' } }],
-    take: 10,
+    orderBy: [{ match: { startedAt: 'asc' } }, { matchId: 'asc' }],
+    select: { userId: true, score: true },
   })
+  const ratingByUser = new Map<string, { points: number; matches: number }>()
+  for (const player of matchPlayers) {
+    if (!player.userId) continue
+    const current = ratingByUser.get(player.userId) ?? { points: 0, matches: 0 }
+    current.points = Math.max(0, current.points + player.score)
+    current.matches += 1
+    ratingByUser.set(player.userId, current)
+  }
+  const rankedTotals = [...ratingByUser.entries()]
+    .map(([userId, rating]) => ({ userId, ...rating }))
+    .sort((a, b) => b.points - a.points || b.matches - a.matches)
+    .slice(0, 10)
   const users = await prisma.user.findMany({
-    where: {
-      id: { in: totals.map((entry) => entry.userId).filter((id): id is string => id !== null) },
-    },
+    where: { id: { in: rankedTotals.map((entry) => entry.userId) } },
     select: { id: true, displayName: true },
   })
   const userById = new Map(users.map((user) => [user.id, user]))
 
   response.json({
     game: 'pong',
-    entries: totals.flatMap((entry, index) => {
-      if (entry.userId === null) return []
+    entries: rankedTotals.flatMap((entry, index) => {
       const user = userById.get(entry.userId)
       return user
         ? [
             {
               rank: index + 1,
-              points: entry._sum.score ?? 0,
-              matches: entry._count._all,
+              points: entry.points,
+              matches: entry.matches,
               user,
             },
           ]
@@ -85,7 +103,7 @@ router.get('/leaderboards/pong', requireDatabase, async (_request, response) => 
 
 router.get('/matches/me', requireDatabase, requireAuth, async (request, response) => {
   const userId = request.userId!
-  const [entries, aggregate] = await Promise.all([
+  const [entries, aggregate, pongRating] = await Promise.all([
     prisma.matchPlayer.findMany({
       where: { userId },
       orderBy: { match: { startedAt: 'desc' } },
@@ -107,6 +125,7 @@ router.get('/matches/me', requireDatabase, requireAuth, async (request, response
       _sum: { score: true },
       _max: { score: true },
     }),
+    getPongRating(userId),
   ])
 
   response.json({
@@ -125,8 +144,8 @@ router.get('/matches/me', requireDatabase, requireAuth, async (request, response
     })),
     summary: {
       totalMatches: aggregate._count._all,
-      totalPoints: aggregate._sum.score ?? 0,
-      bestScore: aggregate._max.score ?? 0,
+      totalPoints: pongRating,
+      bestScore: Math.max(0, aggregate._max.score ?? 0),
     },
   })
 })

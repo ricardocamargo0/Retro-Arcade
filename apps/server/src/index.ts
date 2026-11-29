@@ -108,12 +108,17 @@ const pongEngine = new PongEngine(io, async (roomId, snapshot, startedAt) => {
         startedAt,
         endedAt: new Date(),
         players: {
-          create: participants.map((player) => ({
-            userId: player.userId ?? null,
-            guestName: player.userId ? null : player.name,
-            score: snapshot.score[player.side === 'left' ? 'top' : 'bottom'],
-            isWinner: snapshot.winner === (player.side === 'left' ? 'top' : 'bottom'),
-          })),
+          create: participants.map((player) => {
+            const playerSide = player.side === 'left' ? 'top' : 'bottom'
+            const opponentSide = playerSide === 'top' ? 'bottom' : 'top'
+            const margin = Math.abs(snapshot.score[playerSide] - snapshot.score[opponentSide])
+            return {
+              userId: player.userId ?? null,
+              guestName: player.userId ? null : player.name,
+              score: snapshot.winner === playerSide ? margin : -margin,
+              isWinner: snapshot.winner === playerSide,
+            }
+          }),
         },
       },
       select: { id: true },

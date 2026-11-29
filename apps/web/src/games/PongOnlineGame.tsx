@@ -5,6 +5,7 @@ const WIDTH = 420
 const HEIGHT = 800
 const PADDLE_WIDTH = 92
 const PADDLE_HEIGHT = 12
+const PADDLE_SPEED = 7
 
 type PongSnapshot = {
   ballX: number
@@ -31,7 +32,8 @@ export function PongOnlineGame({
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const snapshotRef = useRef<PongSnapshot | null>(null)
-  const predictedPaddleX = useRef<number | null>(null)
+  const authoritativePaddleX = useRef<number | null>(null)
+  const lastSnapshotAt = useRef(0)
   const localDirection = useRef<-1 | 0 | 1>(0)
   const pressed = useRef(new Set<string>())
   const [snapshot, setSnapshot] = useState<PongSnapshot | null>(null)
@@ -46,13 +48,11 @@ export function PongOnlineGame({
     const update = (next: PongSnapshot) => {
       const previous = snapshotRef.current
       snapshotRef.current = next
-      const authoritativePaddleX = mySide === 'top' ? next.topX : next.bottomX
-      if (
-        predictedPaddleX.current === null ||
-        next.status !== 'playing' ||
-        previous?.status !== 'playing'
-      ) {
-        predictedPaddleX.current = authoritativePaddleX
+      authoritativePaddleX.current = mySide === 'top' ? next.topX : next.bottomX
+      lastSnapshotAt.current = performance.now()
+      if (next.status !== 'playing') {
+        localDirection.current = 0
+        pressed.current.clear()
       }
       if (
         !previous ||
@@ -139,21 +139,21 @@ export function PongOnlineGame({
     const context = canvas?.getContext('2d')
     if (!canvas || !context) return
     let frame = 0
-    let previousFrameAt = performance.now()
     const draw = (frameAt: number) => {
       const state = snapshotRef.current
-      const delta = Math.min(frameAt - previousFrameAt, 50) / (1000 / 60)
-      previousFrameAt = frameAt
-      if (state) {
-        const authoritativeX = mySide === 'top' ? state.topX : state.bottomX
-        const currentX = predictedPaddleX.current ?? authoritativeX
-        predictedPaddleX.current = Math.max(
-          0,
-          Math.min(WIDTH - PADDLE_WIDTH, currentX + localDirection.current * 7 * delta),
-        )
-        const correction = localDirection.current === 0 ? 0.18 : 0.04
-        predictedPaddleX.current += (authoritativeX - predictedPaddleX.current) * correction
-      }
+      const serverPaddleX = authoritativePaddleX.current
+      const predictionElapsed = Math.min(frameAt - lastSnapshotAt.current, 50)
+      const predictedX =
+        serverPaddleX === null
+          ? null
+          : Math.max(
+              0,
+              Math.min(
+                WIDTH - PADDLE_WIDTH,
+                serverPaddleX +
+                  localDirection.current * PADDLE_SPEED * (predictionElapsed / (1000 / 60)),
+              ),
+            )
       context.clearRect(0, 0, WIDTH, HEIGHT)
       context.fillStyle = '#0b0d17'
       context.fillRect(0, 0, WIDTH, HEIGHT)
@@ -170,7 +170,7 @@ export function PongOnlineGame({
         context.shadowColor = '#c7ff48'
         context.fillStyle = '#c7ff48'
         context.fillRect(
-          mySide === 'top' ? (predictedPaddleX.current ?? state.topX) : state.topX,
+          mySide === 'top' ? (predictedX ?? state.topX) : state.topX,
           22,
           PADDLE_WIDTH,
           PADDLE_HEIGHT,
@@ -178,7 +178,7 @@ export function PongOnlineGame({
         context.shadowColor = '#50eaff'
         context.fillStyle = '#50eaff'
         context.fillRect(
-          mySide === 'bottom' ? (predictedPaddleX.current ?? state.bottomX) : state.bottomX,
+          mySide === 'bottom' ? (predictedX ?? state.bottomX) : state.bottomX,
           HEIGHT - 34,
           PADDLE_WIDTH,
           PADDLE_HEIGHT,
