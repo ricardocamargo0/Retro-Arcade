@@ -1775,3 +1775,275 @@
     margin-left: 58px;
   }
 }
+
+
+/* Snake: clearer playfield boundary and touch-friendly mobile controls */
+.snake-board {
+  border: 2px solid #c7ff48;
+  box-shadow:
+    inset 0 0 0 1px #c7ff4860,
+    0 0 18px #c7ff4826;
+}
+
+@media (max-width: 640px) {
+  .snake-game .game-controls {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+  }
+
+  .snake-game .control-hint {
+    width: 100%;
+    text-align: center;
+  }
+
+  .snake-game .dpad {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(3, 64px);
+    grid-template-rows: repeat(2, 58px);
+    justify-content: center;
+    justify-items: stretch;
+    align-items: stretch;
+    gap: 8px;
+    margin: 0 auto;
+  }
+
+  .snake-game .dpad > button {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .snake-game .dpad > div {
+    display: contents;
+  }
+
+  .snake-game .dpad > div button:first-child {
+    grid-column: 1;
+    grid-row: 2;
+  }
+
+  .snake-game .dpad > div button:nth-child(2) {
+    grid-column: 2;
+    grid-row: 2;
+  }
+
+  .snake-game .dpad > div button:nth-child(3) {
+    grid-column: 3;
+    grid-row: 2;
+  }
+
+  .snake-game .dpad button {
+    width: 64px;
+    height: 58px;
+    min-width: 64px;
+    min-height: 58px;
+    padding: 0;
+    display: grid;
+    place-items: center;
+    border: 1px solid #657b35;
+    border-radius: 10px;
+    background: linear-gradient(145deg, #292b25, #171923);
+    color: #dfff91;
+    font-size: 27px;
+    font-weight: 700;
+    line-height: 1;
+    box-shadow: 0 3px 0 #0a0a10, 0 0 12px #c7ff481c;
+    touch-action: manipulation;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  .snake-game .dpad button:active {
+    transform: translateY(2px);
+    background: #303b20;
+    border-color: #c7ff48;
+  }
+
+  .snake-game .control-actions {
+    justify-content: center;
+    flex-wrap: wrap;
+    width: 100%;
+  }
+
+  .snake-game .control-actions button {
+    min-height: 42px;
+    padding: 10px 16px;
+  }
+}
+
+/* Snake game modes and level progression */
+.snake-mode-picker {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin: 14px 0;
+}
+.snake-mode-picker > .eyebrow { flex: none; }
+.snake-mode-options {
+  display: flex;
+  justify-content: flex-end;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+.snake-mode-options button {
+  display: grid;
+  gap: 4px;
+  min-width: 112px;
+  padding: 8px 11px;
+  border: 1px solid #343244;
+  border-radius: 5px;
+  background: #151520;
+  color: #d5d2df;
+  font-size: 10px;
+  cursor: pointer;
+  text-align: left;
+}
+.snake-mode-options button small {
+  color: #898797;
+  font-size: 8px;
+}
+.snake-mode-options button.selected {
+  border-color: #c7ff48;
+  color: #c7ff48;
+  background: #c7ff4810;
+  box-shadow: 0 0 13px #c7ff4812;
+}
+.snake-mode-options button:disabled { opacity: .7; cursor: not-allowed; }
+.snake-cell.obstacle {
+  background: linear-gradient(145deg, #8b6bff, #49327d);
+  border: 1px solid #bba3ff;
+  box-shadow: 0 0 7px #956bff75;
+}
+.snake-board.wrap-mode { border-color: #4deaff; }
+.snake-level-progress {
+  display: grid;
+  grid-template-columns: auto minmax(80px, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  margin: 12px auto 0;
+  max-width: 540px;
+  color: #aaa8b5;
+  font-size: 8px;
+  letter-spacing: .7px;
+}
+.snake-level-progress > div {
+  height: 6px;
+  overflow: hidden;
+  border-radius: 8px;
+  background: #292735;
+}
+.snake-level-progress i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: #c7ff48;
+  box-shadow: 0 0 10px #c7ff48a0;
+  transition: width .2s ease;
+}
+@media (max-width: 640px) {
+  .snake-mode-picker { align-items: stretch; flex-direction: column; }
+  .snake-mode-options { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; }
+  .snake-mode-options button { min-width: 0; padding: 8px 6px; font-size: 9px; }
+  .snake-mode-options button small { font-size: 7px; line-height: 1.3; }
+  .snake-level-progress { gap: 7px; font-size: 7px; }
+}
+
+/* Refined Snake visuals: match the Retro Arcade game-card language */
+.snake-mode-picker {
+  padding: 14px 16px;
+  border: 1px solid #252432;
+  border-radius: 6px;
+  background: linear-gradient(145deg, #14131e, #101018);
+}
+.snake-mode-picker > .eyebrow {
+  color: #898797;
+  font: 9px 'DM Mono', monospace;
+  letter-spacing: 1.2px;
+}
+.snake-mode-options {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(116px, 1fr));
+  gap: 9px;
+  width: min(100%, 570px);
+}
+.snake-mode-options button {
+  position: relative;
+  min-height: 62px;
+  min-width: 0;
+  padding: 10px 12px 9px;
+  overflow: hidden;
+  border: 1px solid #292735;
+  border-radius: 6px;
+  background: radial-gradient(ellipse at 50% 0%, #c7ff4810, transparent 75%), #11111a;
+  color: #f4f2fb;
+  font: 700 12px 'Barlow Condensed', sans-serif;
+  letter-spacing: .5px;
+  text-transform: uppercase;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color .2s, background .2s, transform .2s, box-shadow .2s;
+}
+.snake-mode-options button::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 2px;
+  background: #454252;
+  transition: background .2s, box-shadow .2s;
+}
+.snake-mode-options button small {
+  display: block;
+  margin-top: 5px;
+  color: #898797;
+  font: 8px 'DM Mono', monospace;
+  letter-spacing: .2px;
+  text-transform: none;
+}
+.snake-mode-options button:hover:not(:disabled) {
+  transform: translateY(-2px);
+  border-color: #555064;
+}
+.snake-mode-options button.selected {
+  border-color: #8eae43;
+  background: radial-gradient(ellipse at 50% 0%, #c7ff4825, transparent 80%), #171a18;
+  color: #c7ff48;
+  box-shadow: inset 0 0 0 1px #c7ff481c, 0 0 16px #c7ff4810;
+}
+.snake-mode-options button.selected::before {
+  background: #c7ff48;
+  box-shadow: 0 0 12px #c7ff48;
+}
+.snake-mode-options button:disabled { opacity: .82; cursor: default; }
+.snake-cell.obstacle {
+  position: relative;
+  z-index: 1;
+  background: repeating-linear-gradient(135deg, #ffc46a 0 3px, #9a531e 3px 6px) !important;
+  border: 1px solid #ffe0a6;
+  border-radius: 3px;
+  outline: 1px solid #ffad5b99;
+  box-shadow: inset 0 0 0 1px #fff5, 0 0 9px #ffad5b99;
+}
+.snake-board {
+  background-color: #090b13;
+}
+@media (max-width: 640px) {
+  .snake-mode-picker { padding: 11px; gap: 10px; }
+  .snake-mode-options {
+    width: 100%;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .snake-mode-options button {
+    min-height: 58px;
+    padding: 8px 7px;
+    font-size: 11px;
+  }
+  .snake-mode-options button small {
+    font-size: 7px;
+    line-height: 1.35;
+  }
+}
