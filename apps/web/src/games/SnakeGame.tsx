@@ -87,8 +87,10 @@ export function SnakeGame({
     onGameOverRef.current = onGameOver
   }, [onGameOver])
   useEffect(() => {
-    if (status === 'over' || status === 'complete') onGameOverRef.current?.(score)
-  }, [status, score])
+    if (status === 'over' || status === 'complete') {
+      onGameOverRef.current?.(Math.max(score, best))
+    }
+  }, [status, score, best])
 
   const turn = useCallback((next: Direction) => {
     if (!isOppositeDirection(directionRef.current, next)) directionRef.current = next
