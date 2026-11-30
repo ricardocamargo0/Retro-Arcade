@@ -53,7 +53,7 @@ export const GAME_CATALOG: GameDefinition[] = [
     description: 'Encaixe as peças e limpe as linhas.',
     modes: ['single-player', 'multiplayer'],
     players: { min: 1, max: 2 },
-    status: 'planned',
+    status: 'available',
   },
   {
     id: 'pong',
@@ -71,7 +71,7 @@ export const GAME_CATALOG: GameDefinition[] = [
     description: 'Defenda a Terra de ondas alienígenas.',
     modes: ['single-player'],
     players: { min: 1, max: 1 },
-    status: 'planned',
+    status: 'available',
   },
   {
     id: 'breakout',
@@ -89,7 +89,7 @@ export const GAME_CATALOG: GameDefinition[] = [
     description: 'Uma arena explosiva para até quatro pessoas.',
     modes: ['multiplayer'],
     players: { min: 2, max: 4 },
-    status: 'planned',
+    status: 'available',
   },
   {
     id: 'asteroids',
@@ -98,7 +98,7 @@ export const GAME_CATALOG: GameDefinition[] = [
     description: 'Pilote sua nave em um campo de asteroides.',
     modes: ['single-player'],
     players: { min: 1, max: 1 },
-    status: 'planned',
+    status: 'available',
   },
 ]
 export * from './profile-progress.js'

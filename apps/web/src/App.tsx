@@ -11,6 +11,9 @@ import {
   type PongLeaderboardEntry,
 } from './lib/api'
 import { SnakeGame } from './games/SnakeGame'
+import { TetrisGame } from './games/TetrisGame'
+import { ShooterGame } from './games/ShooterGames'
+import { BomberArenaGame } from './games/BomberArenaGame'
 import { CatalogGame } from './games/CatalogGames'
 import { PongGame } from './games/PongGame'
 import { RoomLobby } from './multiplayer/RoomLobby'
@@ -42,7 +45,7 @@ function App() {
   const [search, setSearch] = useState('')
   const [notice, setNotice] = useState('')
   const [activeNav, setActiveNav] = useState('Início')
-  const [activeGame, setActiveGame] = useState<'snake' | 'pong' | 'maze-chaser' | 'breakout' | null>(null)
+  const [activeGame, setActiveGame] = useState<'snake' | 'pong' | 'maze-chaser' | 'breakout' | 'tetris' | 'space-invaders' | 'asteroids' | 'bomber-arena' | null>(null)
   const [user, setUser] = useState<AuthUser | null>(null)
   const [authOpen, setAuthOpen] = useState(false)
   const [leaderboard, setLeaderboard] = useState<LeaderboardEntry[]>([])
@@ -133,6 +136,12 @@ function App() {
           <SnakeGame onExit={() => setActiveGame(null)} onGameOver={saveSnakeScore} />
         ) : activeGame === 'pong' ? (
           <PongGame onExit={() => setActiveGame(null)} />
+        ) : activeGame === 'tetris' ? (
+          <TetrisGame onExit={() => setActiveGame(null)} />
+        ) : activeGame === 'space-invaders' || activeGame === 'asteroids' ? (
+          <ShooterGame kind={activeGame} onExit={() => setActiveGame(null)} />
+        ) : activeGame === 'bomber-arena' ? (
+          <BomberArenaGame onExit={() => setActiveGame(null)} />
         ) : (
           <CatalogGame game={activeGame} onExit={() => setActiveGame(null)} />
         )}
@@ -430,18 +439,18 @@ function App() {
                     key={game.id}
                     style={{ animationDelay: `${index * 55}ms` }}
                     onClick={() => {
-                      if (['snake', 'pong', 'maze-chaser', 'breakout'].includes(game.id)) setActiveGame(game.id as 'snake' | 'pong' | 'maze-chaser' | 'breakout')
+                      if (['snake', 'pong', 'maze-chaser', 'breakout', 'tetris', 'space-invaders', 'asteroids', 'bomber-arena'].includes(game.id)) setActiveGame(game.id as 'snake' | 'pong' | 'maze-chaser' | 'breakout' | 'tetris' | 'space-invaders' | 'asteroids' | 'bomber-arena')
                     }}
                     onKeyDown={(event) => {
                       if (
                         (event.key === 'Enter' || event.key === ' ') &&
-                        ['snake', 'pong', 'maze-chaser', 'breakout'].includes(game.id)
+                        ['snake', 'pong', 'maze-chaser', 'breakout', 'tetris', 'space-invaders', 'asteroids', 'bomber-arena'].includes(game.id)
                       )
-                        setActiveGame(game.id as 'snake' | 'pong' | 'maze-chaser' | 'breakout')
+                        setActiveGame(game.id as 'snake' | 'pong' | 'maze-chaser' | 'breakout' | 'tetris' | 'space-invaders' | 'asteroids' | 'bomber-arena')
                     }}
-                    role={['snake', 'pong', 'maze-chaser', 'breakout'].includes(game.id) ? 'button' : undefined}
-                    tabIndex={['snake', 'pong', 'maze-chaser', 'breakout'].includes(game.id) ? 0 : undefined}
-                    aria-label={['snake', 'pong', 'maze-chaser', 'breakout'].includes(game.id) ? `Jogar ${game.title}` : undefined}
+                    role={['snake', 'pong', 'maze-chaser', 'breakout', 'tetris', 'space-invaders', 'asteroids', 'bomber-arena'].includes(game.id) ? 'button' : undefined}
+                    tabIndex={['snake', 'pong', 'maze-chaser', 'breakout', 'tetris', 'space-invaders', 'asteroids', 'bomber-arena'].includes(game.id) ? 0 : undefined}
+                    aria-label={['snake', 'pong', 'maze-chaser', 'breakout', 'tetris', 'space-invaders', 'asteroids', 'bomber-arena'].includes(game.id) ? `Jogar ${game.title}` : undefined}
                   >
                     <div className="game-art">
                       <span className="game-genre">{visual.genre}</span>
