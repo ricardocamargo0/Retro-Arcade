@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { HorizontalTouchControls } from './GameTouchControls'
 import type { Socket } from 'socket.io-client'
 import { PeerSession, type PeerMessage, type PeerSignal } from '../multiplayer/PeerSession'
 
@@ -451,26 +452,11 @@ export function PongOnlineGame({
           </div>
         )}
       </div>
-      <div className="pong-touch-controls" aria-label="Controles de movimento">
-        <button
-          onPointerDown={() => setTouchDirection(-1)}
-          onPointerUp={() => setTouchDirection(0)}
-          onPointerLeave={() => setTouchDirection(0)}
-          onPointerCancel={() => setTouchDirection(0)}
-          aria-label="Mover para a esquerda"
-        >
-          ◀
-        </button>
-        <button
-          onPointerDown={() => setTouchDirection(1)}
-          onPointerUp={() => setTouchDirection(0)}
-          onPointerLeave={() => setTouchDirection(0)}
-          onPointerCancel={() => setTouchDirection(0)}
-          aria-label="Mover para a direita"
-        >
-          ▶
-        </button>
-      </div>
+      <HorizontalTouchControls
+        onLeftDown={() => setTouchDirection(-1)}
+        onRightDown={() => setTouchDirection(1)}
+        onRelease={() => setTouchDirection(0)}
+      />
       <div className="pong-controls">
         <div>
           <b className={mySide === 'top' ? 'lime-text' : 'cyan-text'}>

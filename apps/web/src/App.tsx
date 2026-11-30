@@ -11,6 +11,7 @@ import {
   type PongLeaderboardEntry,
 } from './lib/api'
 import { SnakeGame } from './games/SnakeGame'
+import { CatalogGame } from './games/CatalogGames'
 import { PongGame } from './games/PongGame'
 import { RoomLobby } from './multiplayer/RoomLobby'
 import './App.css'
@@ -41,7 +42,7 @@ function App() {
   const [search, setSearch] = useState('')
   const [notice, setNotice] = useState('')
   const [activeNav, setActiveNav] = useState('Início')
-  const [activeGame, setActiveGame] = useState<'snake' | 'pong' | null>(null)
+  const [activeGame, setActiveGame] = useState<'snake' | 'pong' | 'maze-chaser' | 'breakout' | null>(null)
   const [user, setUser] = useState<AuthUser | null>(null)
   const [authOpen, setAuthOpen] = useState(false)
   const [leaderboard, setLeaderboard] = useState<LeaderboardEntry[]>([])
@@ -130,8 +131,10 @@ function App() {
         </div>
         {activeGame === 'snake' ? (
           <SnakeGame onExit={() => setActiveGame(null)} onGameOver={saveSnakeScore} />
-        ) : (
+        ) : activeGame === 'pong' ? (
           <PongGame onExit={() => setActiveGame(null)} />
+        ) : (
+          <CatalogGame game={activeGame} onExit={() => setActiveGame(null)} />
         )}
       </main>
     )
@@ -427,20 +430,18 @@ function App() {
                     key={game.id}
                     style={{ animationDelay: `${index * 55}ms` }}
                     onClick={() => {
-                      if (game.id === 'snake' || game.id === 'pong') setActiveGame(game.id)
+                      if (['snake', 'pong', 'maze-chaser', 'breakout'].includes(game.id)) setActiveGame(game.id as 'snake' | 'pong' | 'maze-chaser' | 'breakout')
                     }}
                     onKeyDown={(event) => {
                       if (
                         (event.key === 'Enter' || event.key === ' ') &&
-                        (game.id === 'snake' || game.id === 'pong')
+                        ['snake', 'pong', 'maze-chaser', 'breakout'].includes(game.id)
                       )
-                        setActiveGame(game.id)
+                        setActiveGame(game.id as 'snake' | 'pong' | 'maze-chaser' | 'breakout')
                     }}
-                    role={game.id === 'snake' || game.id === 'pong' ? 'button' : undefined}
-                    tabIndex={game.id === 'snake' || game.id === 'pong' ? 0 : undefined}
-                    aria-label={
-                      game.id === 'snake' || game.id === 'pong' ? `Jogar ${game.title}` : undefined
-                    }
+                    role={['snake', 'pong', 'maze-chaser', 'breakout'].includes(game.id) ? 'button' : undefined}
+                    tabIndex={['snake', 'pong', 'maze-chaser', 'breakout'].includes(game.id) ? 0 : undefined}
+                    aria-label={['snake', 'pong', 'maze-chaser', 'breakout'].includes(game.id) ? `Jogar ${game.title}` : undefined}
                   >
                     <div className="game-art">
                       <span className="game-genre">{visual.genre}</span>

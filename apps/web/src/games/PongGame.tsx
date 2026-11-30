@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { HorizontalTouchControls } from './GameTouchControls'
 
 const W = 420
 const H = 800
@@ -224,30 +225,13 @@ export function PongGame({ onExit }: { onExit: () => void }) {
         </div>
       </div>
       {mode === 'local' && (
-        <div
-          className="pong-touch-controls pong-touch-controls-top"
-          aria-label="Controles do jogador superior"
-        >
-          <span>PLAYER 1 · TOPO</span>
-          <button
-            onPointerDown={() => touch(-1, 'top')}
-            onPointerUp={() => touch(0, 'top')}
-            onPointerLeave={() => touch(0, 'top')}
-            onPointerCancel={() => touch(0, 'top')}
-            aria-label="Jogador 1 mover para a esquerda"
-          >
-            ◀
-          </button>
-          <button
-            onPointerDown={() => touch(1, 'top')}
-            onPointerUp={() => touch(0, 'top')}
-            onPointerLeave={() => touch(0, 'top')}
-            onPointerCancel={() => touch(0, 'top')}
-            aria-label="Jogador 1 mover para a direita"
-          >
-            ▶
-          </button>
-        </div>
+        <HorizontalTouchControls
+          className="pong-touch-controls-top"
+          label="PLAYER 1 · TOPO"
+          onLeftDown={() => touch(-1, 'top')}
+          onRightDown={() => touch(1, 'top')}
+          onRelease={() => touch(0, 'top')}
+        />
       )}
       <div className="pong-canvas-wrap">
         <canvas ref={canvasRef} width={W} height={H} aria-label="Quadra vertical de Pong" />
@@ -300,30 +284,13 @@ export function PongGame({ onExit }: { onExit: () => void }) {
           </div>
         )}
       </div>
-      <div
-        className="pong-touch-controls pong-touch-controls-bottom"
-        aria-label="Controles do jogador inferior"
-      >
-        {mode === 'local' && <span>PLAYER 2 · BASE</span>}
-        <button
-          onPointerDown={() => touch(-1)}
-          onPointerUp={() => touch(0)}
-          onPointerLeave={() => touch(0)}
-          onPointerCancel={() => touch(0)}
-          aria-label="Mover para a esquerda"
-        >
-          ◀
-        </button>
-        <button
-          onPointerDown={() => touch(1)}
-          onPointerUp={() => touch(0)}
-          onPointerLeave={() => touch(0)}
-          onPointerCancel={() => touch(0)}
-          aria-label="Mover para a direita"
-        >
-          ▶
-        </button>
-      </div>
+      <HorizontalTouchControls
+        className="pong-touch-controls-bottom"
+        label={mode === 'local' ? 'PLAYER 2 · BASE' : undefined}
+        onLeftDown={() => touch(-1)}
+        onRightDown={() => touch(1)}
+        onRelease={() => touch(0)}
+      />
       {mode && (
         <div className="pong-controls">
           <div>

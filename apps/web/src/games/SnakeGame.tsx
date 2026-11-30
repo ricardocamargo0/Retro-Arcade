@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { FourWayTouchControls } from './GameTouchControls'
 import {
   isOppositeDirection,
   nextGridPoint,
@@ -352,22 +353,12 @@ export function SnakeGame({
         <div className="control-hint">
           ⌨ SETAS / WASD <span>•</span> ESPAÇO PAUSA
         </div>
-        <div className="dpad">
-          <button onClick={() => turn('up')} aria-label="Cima">
-            ↑
-          </button>
-          <div>
-            <button onClick={() => turn('left')} aria-label="Esquerda">
-              ←
-            </button>
-            <button onClick={() => turn('down')} aria-label="Baixo">
-              ↓
-            </button>
-            <button onClick={() => turn('right')} aria-label="Direita">
-              →
-            </button>
-          </div>
-        </div>
+        <FourWayTouchControls
+          onUp={() => turn('up')}
+          onLeft={() => turn('left')}
+          onDown={() => turn('down')}
+          onRight={() => turn('right')}
+        />
         <div className="control-actions">
           <button
             onClick={() =>

@@ -1942,7 +1942,7 @@
     text-align: center;
   }
 
-  .snake-game .dpad {
+  .game-dpad {
     width: 100%;
     display: grid;
     grid-template-columns: repeat(3, 64px);
@@ -1954,31 +1954,31 @@
     margin: 0 auto;
   }
 
-  .snake-game .dpad > button {
+  .game-dpad > button {
     grid-column: 2;
     grid-row: 1;
   }
 
-  .snake-game .dpad > div {
+  .game-dpad > div {
     display: contents;
   }
 
-  .snake-game .dpad > div button:first-child {
+  .game-dpad > div button:first-child {
     grid-column: 1;
     grid-row: 2;
   }
 
-  .snake-game .dpad > div button:nth-child(2) {
+  .game-dpad > div button:nth-child(2) {
     grid-column: 2;
     grid-row: 2;
   }
 
-  .snake-game .dpad > div button:nth-child(3) {
+  .game-dpad > div button:nth-child(3) {
     grid-column: 3;
     grid-row: 2;
   }
 
-  .snake-game .dpad button {
+  .game-dpad button {
     width: 64px;
     height: 58px;
     min-width: 64px;
@@ -2001,7 +2001,7 @@
     -webkit-user-select: none;
   }
 
-  .snake-game .dpad button:active {
+  .game-dpad button:active {
     transform: translateY(2px);
     background: #303b20;
     border-color: #c7ff48;
@@ -3210,4 +3210,138 @@
   color: #777585;
   font-size: 9px;
   line-height: 1.7;
+}
+
+.catalog-game{width:min(920px,96vw);margin:28px auto;padding:20px}
+.catalog-maze,.catalog-breakout{position:relative;display:grid;grid-template-columns:repeat(17,minmax(0,1fr));grid-template-rows:repeat(13,minmax(18px,1fr));gap:2px;width:min(680px,90vw);aspect-ratio:17/13;margin:22px auto;background:#090812;border:1px solid #343047;padding:6px}
+.catalog-maze span{display:grid;place-items:center;min-width:0;min-height:0;font-size:clamp(8px,1.5vw,16px)}
+.maze-wall{background:#25245a;border:1px solid #4d4a9c;border-radius:3px}
+.maze-dot{color:#d8d2ff}.maze-player{color:#c6ff4d;font-size:clamp(13px,2vw,22px)}.maze-ghost{color:#ff5eaa;font-size:clamp(13px,2vw,22px)}
+.catalog-overlay{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:#090812dc;color:#c6ff4d;font:700 clamp(18px,3vw,30px) 'Barlow Condensed';letter-spacing:2px}
+.catalog-overlay .button-primary{cursor:pointer}
+.catalog-breakout{grid-template-columns:repeat(17,minmax(0,1fr));grid-template-rows:repeat(13,minmax(18px,1fr));background:linear-gradient(#090812,#171326)}
+.breakout-brick{margin:2px;background:#a35bff;border:1px solid #d4a8ff;border-radius:3px}
+.breakout-brick:nth-child(3n){background:#ff5eaa}.breakout-brick:nth-child(3n+1){background:#c6ff4d}
+.breakout-ball{align-self:center;justify-self:center;width:10px;height:10px;border-radius:50%;background:#fff;box-shadow:0 0 12px #fff}
+.breakout-paddle{align-self:end;height:8px;margin:0 3px 3px;background:#55e8ff;border-radius:5px;box-shadow:0 0 12px #55e8ff}
+.catalog-game-controls{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin:12px auto}
+.catalog-game-controls div{display:flex;gap:8px}
+.catalog-game-controls button,.game-exit{padding:12px 18px;border:1px solid #464257;background:#171522;color:#eee;border-radius:5px;cursor:pointer}
+.game-help{text-align:center;color:#aaa;font-size:12px}.game-exit{display:block;margin:14px auto}
+@media(max-width:600px){.catalog-game{padding:10px}.catalog-maze,.catalog-breakout{width:96vw;gap:1px;padding:3px;grid-template-rows:repeat(13,minmax(14px,1fr))}.catalog-game-controls button{min-width:58px;min-height:48px}}
+
+/* Catalog games: canvas responsive and controls aligned with Snake/Pong */
+.catalog-polished { max-width: 920px; }
+.pacman-stage,.block-stage { position:relative; width:min(100%,800px); margin:20px auto; overflow:hidden; border:1px solid #343047; border-radius:5px; background:#070a17; }
+.pacman-stage canvas,.block-stage canvas { display:block; width:100%; height:auto; }
+.pacman-stage canvas { image-rendering:pixelated; }
+.block-stage { aspect-ratio:10/7; }
+.block-stage canvas { height:100%; object-fit:contain; }
+.catalog-overlay { z-index:2; padding:20px; text-align:center; }
+.catalog-overlay strong { color:var(--lime); font:700 clamp(24px,4vw,38px) 'Barlow Condensed'; }
+.catalog-overlay small { color:#aaa6b8; font:10px 'DM Mono',monospace; letter-spacing:.3px; }
+.game-start-button { min-width:150px; padding:12px 24px; font:700 13px 'DM Mono',monospace; letter-spacing:1px; }
+.mobile-only-controls { display:none; }
+.catalog-polished .game-help { max-width:720px; margin:12px auto; color:#777486; font:10px/1.7 'DM Mono',monospace; }
+.catalog-polished .game-exit { display:block; margin:18px auto 0; padding:9px 12px; border:0; background:transparent; color:#aaa6b8; font:10px 'DM Mono',monospace; }
+.catalog-polished .game-exit:hover { color:var(--lime); }
+@media(max-width:640px) {
+ .catalog-polished { padding:14px 10px; }
+ .mobile-only-controls { display:flex; }
+ .catalog-game-controls { justify-content:center; gap:8px; padding:8px 0; }
+ .catalog-game-controls button { min-width:44px; min-height:40px; padding:8px 12px; border:1px solid #39364b; border-radius:4px; background:#1a1926; color:#d4d1df; font:700 12px 'DM Mono',monospace; touch-action:manipulation; }
+ .catalog-game-controls button:active { border-color:var(--lime); color:var(--lime); }
+ .pacman-pad { display:grid; justify-items:center; gap:4px; }
+ .pacman-pad>div { display:flex; gap:5px; }
+ .pacman-pad button { width:46px; height:42px; font-size:18px!important; }
+ .block-stage { width:100%; }
+}
+
+/* Controles mobile de todos os jogos: aumento uniforme de 20% na área de toque. */
+@media (max-width: 640px) {
+  .game-dpad button {
+    width: 77px;
+    height: 70px;
+    min-width: 77px;
+    min-height: 70px;
+    font-size: 32px;
+  }
+
+  .game-controls .control-actions button,
+  .pong-controls .control-actions button {
+    min-height: 50px;
+    padding: 11px 19px;
+    font-size: 12px;
+  }
+
+  .pong-touch-controls button {
+    min-height: clamp(50px, 7.8dvh, 70px);
+    font-size: clamp(26px, 4.8vh, 36px);
+  }
+}
+
+/* Direcional compartilhado: o mesmo desenho, medidas e feedback tátil do Snake em qualquer jogo. */
+@media (max-width: 640px) {
+  .game-dpad {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(3, 77px);
+    grid-template-rows: repeat(2, 70px);
+    justify-content: center;
+    justify-items: stretch;
+    align-items: stretch;
+    gap: 8px;
+    margin: 0 auto;
+  }
+
+  .game-dpad > button {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .game-dpad > div {
+    display: contents;
+  }
+
+  .game-dpad > div button:first-child {
+    grid-column: 1;
+    grid-row: 2;
+  }
+
+  .game-dpad > div button:nth-child(2) {
+    grid-column: 2;
+    grid-row: 2;
+  }
+
+  .game-dpad > div button:nth-child(3) {
+    grid-column: 3;
+    grid-row: 2;
+  }
+
+  .game-dpad button {
+    width: 77px;
+    height: 70px;
+    min-width: 77px;
+    min-height: 70px;
+    padding: 0;
+    display: grid;
+    place-items: center;
+    border: 1px solid #657b35;
+    border-radius: 10px;
+    background: linear-gradient(145deg, #292b25, #171923);
+    color: #dfff91;
+    font-size: 32px;
+    font-weight: 700;
+    line-height: 1;
+    box-shadow: 0 3px 0 #0a0a10, 0 0 12px #c7ff481c;
+    touch-action: manipulation;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  .game-dpad button:active {
+    transform: translateY(2px);
+    background: #303b20;
+    border-color: #c7ff48;
+  }
 }

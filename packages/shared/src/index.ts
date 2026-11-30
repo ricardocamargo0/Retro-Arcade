@@ -44,7 +44,7 @@ export const GAME_CATALOG: GameDefinition[] = [
     description: 'Fuja pelo labirinto e colete pontos.',
     modes: ['single-player'],
     players: { min: 1, max: 1 },
-    status: 'planned',
+    status: 'available',
   },
   {
     id: 'tetris',
@@ -80,7 +80,7 @@ export const GAME_CATALOG: GameDefinition[] = [
     description: 'Destrua todos os blocos.',
     modes: ['single-player'],
     players: { min: 1, max: 1 },
-    status: 'planned',
+    status: 'available',
   },
   {
     id: 'bomber-arena',
