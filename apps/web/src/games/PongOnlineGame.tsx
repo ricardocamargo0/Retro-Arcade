@@ -1,3 +1,7 @@
+/**
+ * RESPONSABILIDADE: Partida online de Pong. Sincroniza comandos, estado, placar e encerramento através da sessão P2P.
+ */
+
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { HorizontalTouchControls } from './GameTouchControls'
 import type { Socket } from 'socket.io-client'
@@ -76,6 +80,7 @@ export function PongOnlineGame({
     setSnapshot(next)
   }, [])
 
+  // Somente o host calcula a física; o adversário envia comandos e recebe snapshots.
   const startHostSimulation = useCallback(() => {
     if (!isHost || !sessionRef.current || animationRef.current) return
     pendingStart.current = false
@@ -184,6 +189,7 @@ export function PongOnlineGame({
 
   useEffect(() => {
     let cancelled = false
+    // Separa mensagens recebidas: comandos para o host, snapshots para o cliente e resultado final.
     const handleMessage = (message: PongPeerMessage) => {
       if (message.type === 'input' && isHost) {
         remoteDirection.current = message.direction

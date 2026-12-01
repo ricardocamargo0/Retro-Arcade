@@ -1,3 +1,7 @@
+/**
+ * RESPONSABILIDADE: Acesso ao banco. Exporta o Prisma Client e mantém o estado de disponibilidade da conexão.
+ */
+
 import './env.js'
 import { PrismaClient } from '@prisma/client'
 

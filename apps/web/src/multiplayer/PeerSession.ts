@@ -1,3 +1,7 @@
+/**
+ * RESPONSABILIDADE: Abstração WebRTC P2P. Negocia conexão, processa candidatos ICE e envia mensagens por DataChannels.
+ */
+
 import type { Socket } from 'socket.io-client'
 import { apiRequest } from '../lib/api'
 
@@ -21,6 +25,8 @@ export class PeerSession<TMessage extends PeerMessage = PeerMessage> {
   private offerStarted = false
   private closed = false
 
+  // A conexão é criada uma vez e configura os canais de dados conforme o papel do jogador.
+  // O host abre os canais; o outro navegador os recebe pelo evento ondatachannel.
   private constructor(
     socket: Socket,
     isHost: boolean,
@@ -55,6 +61,7 @@ export class PeerSession<TMessage extends PeerMessage = PeerMessage> {
     return this.gameChannel?.readyState === 'open' && this.controlChannel?.readyState === 'open'
   }
 
+  // Busca a configuração ICE na API. Se falhar, mantém STUN público como alternativa básica.
   static async create<TMessage extends PeerMessage = PeerMessage>(
     socket: Socket,
     isHost: boolean,
@@ -106,6 +113,8 @@ export class PeerSession<TMessage extends PeerMessage = PeerMessage> {
     this.sendSignal({ description: this.connection.localDescription?.toJSON() })
   }
 
+  // Aplica ofertas/respostas SDP e candidatos ICE recebidos pelo Socket.IO durante a negociação.
+  // Aplica SDP e candidatos ICE recebidos durante a negociação da conexão direta.
   async handleSignal(signal: PeerSignal): Promise<void> {
     if (this.closed) return
     if (signal.description) {
@@ -128,11 +137,15 @@ export class PeerSession<TMessage extends PeerMessage = PeerMessage> {
     for (const candidate of candidates) await this.connection.addIceCandidate(candidate)
   }
 
+  // Mensagens frequentes de jogo usam canal não confiável para priorizar atualizações recentes.
+  // Canal não confiável: prioriza atualizações recentes de jogo em vez de retransmitir pacotes antigos.
   sendGame(message: TMessage): void {
     if (this.gameChannel?.readyState !== 'open' || this.gameChannel.bufferedAmount > 128_000) return
     this.gameChannel.send(JSON.stringify(message))
   }
 
+  // Eventos importantes usam canal confiável e ordenado, como o resultado final da partida.
+  // Canal confiável e ordenado: reservado para eventos importantes, como o fim da partida.
   sendControl(message: TMessage): void {
     if (this.controlChannel?.readyState !== 'open') return
     this.controlChannel.send(JSON.stringify(message))

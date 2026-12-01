@@ -1,3 +1,7 @@
+/**
+ * RESPONSABILIDADE: Rotas de partidas. Consultam histórico e recebem resultados para validação e persistência.
+ */
+
 import { Router } from 'express'
 import { prisma } from '../lib/prisma.js'
 import { requireAuth } from '../middleware/require-auth.js'

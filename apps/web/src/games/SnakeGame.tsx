@@ -1,3 +1,7 @@
+/**
+ * RESPONSABILIDADE: Jogo Snake. Controla grade, direção, comida, obstáculos, colisões, pontuação e ciclo de desenho.
+ */
+
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { FourWayTouchControls } from './GameTouchControls'
 import {

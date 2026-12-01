@@ -8,6 +8,7 @@ datasource db {
   directUrl = env("DIRECT_URL")
 }
 
+// Conta do jogador. Os relacionamentos conectam histórico, recordes e amizades.
 model User {
   id                  String        @id @default(uuid())
   displayName         String
@@ -20,6 +21,7 @@ model User {
   receivedFriendships Friendship[]  @relation("FriendshipAddressee")
 }
 
+// Pedido ou vínculo entre dois usuários; status registra o estado da solicitação.
 model Friendship {
   id          String   @id @default(uuid())
   requesterId String
@@ -35,6 +37,7 @@ model Friendship {
   @@index([requesterId, status, createdAt])
 }
 
+// Cadastro dos jogos que podem receber pontuações e partidas persistidas.
 model Game {
   id      String  @id
   slug    String  @unique
@@ -44,6 +47,7 @@ model Game {
   matches Match[]
 }
 
+// Recorde individual associado a um usuário e a um jogo.
 model Score {
   id        String   @id @default(uuid())
   userId    String
@@ -58,6 +62,7 @@ model Score {
   @@index([userId, gameId, value])
 }
 
+// Uma partida concluída; seus participantes e placares ficam em MatchPlayer.
 model Match {
   id        String        @id @default(uuid())
   gameId    String
@@ -68,6 +73,7 @@ model Match {
   players   MatchPlayer[]
 }
 
+// Participante de uma partida: pode ser usuário cadastrado ou visitante.
 model MatchPlayer {
   id        String  @id @default(uuid())
   matchId   String

@@ -3212,49 +3212,269 @@
   line-height: 1.7;
 }
 
-.catalog-game{width:min(920px,96vw);margin:28px auto;padding:20px}
-.catalog-maze,.catalog-breakout{position:relative;display:grid;grid-template-columns:repeat(17,minmax(0,1fr));grid-template-rows:repeat(13,minmax(18px,1fr));gap:2px;width:min(680px,90vw);aspect-ratio:17/13;margin:22px auto;background:#090812;border:1px solid #343047;padding:6px}
-.catalog-maze span{display:grid;place-items:center;min-width:0;min-height:0;font-size:clamp(8px,1.5vw,16px)}
-.maze-wall{background:#25245a;border:1px solid #4d4a9c;border-radius:3px}
-.maze-dot{color:#d8d2ff}.maze-player{color:#c6ff4d;font-size:clamp(13px,2vw,22px)}.maze-ghost{color:#ff5eaa;font-size:clamp(13px,2vw,22px)}
-.catalog-overlay{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:#090812dc;color:#c6ff4d;font:700 clamp(18px,3vw,30px) 'Barlow Condensed';letter-spacing:2px}
-.catalog-overlay .button-primary{cursor:pointer}
-.catalog-breakout{grid-template-columns:repeat(17,minmax(0,1fr));grid-template-rows:repeat(13,minmax(18px,1fr));background:linear-gradient(#090812,#171326)}
-.breakout-brick{margin:2px;background:#a35bff;border:1px solid #d4a8ff;border-radius:3px}
-.breakout-brick:nth-child(3n){background:#ff5eaa}.breakout-brick:nth-child(3n+1){background:#c6ff4d}
-.breakout-ball{align-self:center;justify-self:center;width:10px;height:10px;border-radius:50%;background:#fff;box-shadow:0 0 12px #fff}
-.breakout-paddle{align-self:end;height:8px;margin:0 3px 3px;background:#55e8ff;border-radius:5px;box-shadow:0 0 12px #55e8ff}
-.catalog-game-controls{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin:12px auto}
-.catalog-game-controls div{display:flex;gap:8px}
-.catalog-game-controls button,.game-exit{padding:12px 18px;border:1px solid #464257;background:#171522;color:#eee;border-radius:5px;cursor:pointer}
-.game-help{text-align:center;color:#aaa;font-size:12px}.game-exit{display:block;margin:14px auto}
-@media(max-width:600px){.catalog-game{padding:10px}.catalog-maze,.catalog-breakout{width:96vw;gap:1px;padding:3px;grid-template-rows:repeat(13,minmax(14px,1fr))}.catalog-game-controls button{min-width:58px;min-height:48px}}
+.catalog-game {
+  width: min(920px, 96vw);
+  margin: 28px auto;
+  padding: 20px;
+}
+.catalog-maze,
+.catalog-breakout {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(17, minmax(0, 1fr));
+  grid-template-rows: repeat(13, minmax(18px, 1fr));
+  gap: 2px;
+  width: min(680px, 90vw);
+  aspect-ratio: 17/13;
+  margin: 22px auto;
+  background: #090812;
+  border: 1px solid #343047;
+  padding: 6px;
+}
+.catalog-maze span {
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  min-height: 0;
+  font-size: clamp(8px, 1.5vw, 16px);
+}
+.maze-wall {
+  background: #25245a;
+  border: 1px solid #4d4a9c;
+  border-radius: 3px;
+}
+.maze-dot {
+  color: #d8d2ff;
+}
+.maze-player {
+  color: #c6ff4d;
+  font-size: clamp(13px, 2vw, 22px);
+}
+.maze-ghost {
+  color: #ff5eaa;
+  font-size: clamp(13px, 2vw, 22px);
+}
+.catalog-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  background: #090812dc;
+  color: #c6ff4d;
+  font: 700 clamp(18px, 3vw, 30px) 'Barlow Condensed';
+  letter-spacing: 2px;
+}
+.catalog-overlay .button-primary {
+  cursor: pointer;
+}
+.catalog-breakout {
+  grid-template-columns: repeat(17, minmax(0, 1fr));
+  grid-template-rows: repeat(13, minmax(18px, 1fr));
+  background: linear-gradient(#090812, #171326);
+}
+.breakout-brick {
+  margin: 2px;
+  background: #a35bff;
+  border: 1px solid #d4a8ff;
+  border-radius: 3px;
+}
+.breakout-brick:nth-child(3n) {
+  background: #ff5eaa;
+}
+.breakout-brick:nth-child(3n + 1) {
+  background: #c6ff4d;
+}
+.breakout-ball {
+  align-self: center;
+  justify-self: center;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 12px #fff;
+}
+.breakout-paddle {
+  align-self: end;
+  height: 8px;
+  margin: 0 3px 3px;
+  background: #55e8ff;
+  border-radius: 5px;
+  box-shadow: 0 0 12px #55e8ff;
+}
+.catalog-game-controls {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin: 12px auto;
+}
+.catalog-game-controls div {
+  display: flex;
+  gap: 8px;
+}
+.catalog-game-controls button,
+.game-exit {
+  padding: 12px 18px;
+  border: 1px solid #464257;
+  background: #171522;
+  color: #eee;
+  border-radius: 5px;
+  cursor: pointer;
+}
+.game-help {
+  text-align: center;
+  color: #aaa;
+  font-size: 12px;
+}
+.game-exit {
+  display: block;
+  margin: 14px auto;
+}
+@media (max-width: 600px) {
+  .catalog-game {
+    padding: 10px;
+  }
+  .catalog-maze,
+  .catalog-breakout {
+    width: 96vw;
+    gap: 1px;
+    padding: 3px;
+    grid-template-rows: repeat(13, minmax(14px, 1fr));
+  }
+  .catalog-game-controls button {
+    min-width: 58px;
+    min-height: 48px;
+  }
+}
 
 /* Catalog games: canvas responsive and controls aligned with Snake/Pong */
-.catalog-polished { max-width: 920px; }
-.pacman-stage,.block-stage { position:relative; width:min(100%,800px); margin:20px auto; overflow:hidden; border:1px solid #343047; border-radius:5px; background:#070a17; }
-.pacman-stage canvas,.block-stage canvas { display:block; width:100%; height:auto; }
-.pacman-stage canvas { image-rendering:pixelated; }
-.block-stage { aspect-ratio:10/7; }
-.block-stage canvas { height:100%; object-fit:contain; }
-.catalog-overlay { z-index:2; padding:20px; text-align:center; }
-.catalog-overlay strong { color:var(--lime); font:700 clamp(24px,4vw,38px) 'Barlow Condensed'; }
-.catalog-overlay small { color:#aaa6b8; font:10px 'DM Mono',monospace; letter-spacing:.3px; }
-.game-start-button { min-width:150px; padding:12px 24px; font:700 13px 'DM Mono',monospace; letter-spacing:1px; }
-.mobile-only-controls { display:none; }
-.catalog-polished .game-help { max-width:720px; margin:12px auto; color:#777486; font:10px/1.7 'DM Mono',monospace; }
-.catalog-polished .game-exit { display:block; margin:18px auto 0; padding:9px 12px; border:0; background:transparent; color:#aaa6b8; font:10px 'DM Mono',monospace; }
-.catalog-polished .game-exit:hover { color:var(--lime); }
-@media(max-width:640px) {
- .catalog-polished { padding:14px 10px; }
- .mobile-only-controls { display:flex; }
- .catalog-game-controls { justify-content:center; gap:8px; padding:8px 0; }
- .catalog-game-controls button { min-width:44px; min-height:40px; padding:8px 12px; border:1px solid #39364b; border-radius:4px; background:#1a1926; color:#d4d1df; font:700 12px 'DM Mono',monospace; touch-action:manipulation; }
- .catalog-game-controls button:active { border-color:var(--lime); color:var(--lime); }
- .pacman-pad { display:grid; justify-items:center; gap:4px; }
- .pacman-pad>div { display:flex; gap:5px; }
- .pacman-pad button { width:46px; height:42px; font-size:18px!important; }
- .block-stage { width:100%; }
+.catalog-polished {
+  max-width: 920px;
+}
+.pacman-stage,
+.block-stage {
+  position: relative;
+  width: min(100%, 800px);
+  margin: 20px auto;
+  overflow: hidden;
+  border: 1px solid #343047;
+  border-radius: 5px;
+  background: #070a17;
+}
+.pacman-stage canvas,
+.block-stage canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.pacman-stage canvas {
+  image-rendering: pixelated;
+}
+.block-stage {
+  aspect-ratio: 10/7;
+}
+.block-stage canvas {
+  height: 100%;
+  object-fit: contain;
+}
+.catalog-overlay {
+  z-index: 2;
+  padding: 20px;
+  text-align: center;
+}
+.catalog-overlay strong {
+  color: var(--lime);
+  font: 700 clamp(24px, 4vw, 38px) 'Barlow Condensed';
+}
+.catalog-overlay small {
+  color: #aaa6b8;
+  font:
+    10px 'DM Mono',
+    monospace;
+  letter-spacing: 0.3px;
+}
+.game-start-button {
+  min-width: 150px;
+  padding: 12px 24px;
+  font:
+    700 13px 'DM Mono',
+    monospace;
+  letter-spacing: 1px;
+}
+.mobile-only-controls {
+  display: none;
+}
+.catalog-polished .game-help {
+  max-width: 720px;
+  margin: 12px auto;
+  color: #777486;
+  font:
+    10px/1.7 'DM Mono',
+    monospace;
+}
+.catalog-polished .game-exit {
+  display: block;
+  margin: 18px auto 0;
+  padding: 9px 12px;
+  border: 0;
+  background: transparent;
+  color: #aaa6b8;
+  font:
+    10px 'DM Mono',
+    monospace;
+}
+.catalog-polished .game-exit:hover {
+  color: var(--lime);
+}
+@media (max-width: 640px) {
+  .catalog-polished {
+    padding: 14px 10px;
+  }
+  .mobile-only-controls {
+    display: flex;
+  }
+  .catalog-game-controls {
+    justify-content: center;
+    gap: 8px;
+    padding: 8px 0;
+  }
+  .catalog-game-controls button {
+    min-width: 44px;
+    min-height: 40px;
+    padding: 8px 12px;
+    border: 1px solid #39364b;
+    border-radius: 4px;
+    background: #1a1926;
+    color: #d4d1df;
+    font:
+      700 12px 'DM Mono',
+      monospace;
+    touch-action: manipulation;
+  }
+  .catalog-game-controls button:active {
+    border-color: var(--lime);
+    color: var(--lime);
+  }
+  .pacman-pad {
+    display: grid;
+    justify-items: center;
+    gap: 4px;
+  }
+  .pacman-pad > div {
+    display: flex;
+    gap: 5px;
+  }
+  .pacman-pad button {
+    width: 46px;
+    height: 42px;
+    font-size: 18px !important;
+  }
+  .block-stage {
+    width: 100%;
+  }
 }
 
 /* Controles mobile de todos os jogos: aumento uniforme de 20% na área de toque. */
@@ -3333,7 +3553,9 @@
     font-size: 32px;
     font-weight: 700;
     line-height: 1;
-    box-shadow: 0 3px 0 #0a0a10, 0 0 12px #c7ff481c;
+    box-shadow:
+      0 3px 0 #0a0a10,
+      0 0 12px #c7ff481c;
     touch-action: manipulation;
     user-select: none;
     -webkit-user-select: none;
@@ -3347,46 +3569,272 @@
 }
 
 /* Tetris — tabuleiro e painel lateral integrados à identidade do arcade */
-.tetris-board-wrap{position:relative;display:flex;align-items:flex-start;justify-content:center;gap:18px;width:min(100%,650px);margin:18px auto 12px;padding:18px;border:1px solid #28345b;border-radius:18px;background:linear-gradient(145deg,#10162d,#080c1b);box-shadow:0 18px 55px #0007}
-.tetris-board-wrap canvas{display:block;width:min(100%,280px);height:auto;aspect-ratio:280/560;border:1px solid #34436f;border-radius:7px;background:#070a17;box-shadow:0 0 28px #4c6fff22}
-.tetris-next,.tetris-side-stats{display:flex;flex-direction:column;gap:9px;min-width:90px;padding:12px;border:1px solid #26365f;border-radius:12px;background:#0a1022;color:#8e9fc9;font-size:10px;letter-spacing:.1em}
-.tetris-next i{display:block;width:34px;height:34px;margin:8px auto;border-radius:5px;box-shadow:0 0 18px currentColor}
-.tetris-side-stats b{font-size:24px;color:#f5f7ff;letter-spacing:0}
-.tetris-side-stats small{font-size:10px;line-height:1.9;letter-spacing:0;color:#b9c4df}
-.tetris-board-wrap .game-overlay{border-radius:18px}
-.tetris-game .game-help{max-width:620px;margin:12px auto}
-@media(max-width:600px){
-  .tetris-board-wrap{gap:7px;padding:8px;margin:10px auto;width:100%;border-radius:12px}
-  .tetris-board-wrap canvas{width:min(68vw,280px)}
-  .tetris-next,.tetris-side-stats{min-width:58px;padding:7px 5px;font-size:8px;gap:6px}
-  .tetris-side-stats b{font-size:18px}
-  .tetris-side-stats small{font-size:8px;line-height:1.65}
-  .tetris-next i{width:22px;height:22px}
-  .tetris-game .game-controls{gap:12px}
+.tetris-board-wrap {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 18px;
+  width: min(100%, 650px);
+  margin: 18px auto 12px;
+  padding: 18px;
+  border: 1px solid #28345b;
+  border-radius: 18px;
+  background: linear-gradient(145deg, #10162d, #080c1b);
+  box-shadow: 0 18px 55px #0007;
+}
+.tetris-board-wrap canvas {
+  display: block;
+  width: min(100%, 280px);
+  height: auto;
+  aspect-ratio: 280/560;
+  border: 1px solid #34436f;
+  border-radius: 7px;
+  background: #070a17;
+  box-shadow: 0 0 28px #4c6fff22;
+}
+.tetris-next,
+.tetris-side-stats {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  min-width: 90px;
+  padding: 12px;
+  border: 1px solid #26365f;
+  border-radius: 12px;
+  background: #0a1022;
+  color: #8e9fc9;
+  font-size: 10px;
+  letter-spacing: 0.1em;
+}
+.tetris-next i {
+  display: block;
+  width: 34px;
+  height: 34px;
+  margin: 8px auto;
+  border-radius: 5px;
+  box-shadow: 0 0 18px currentColor;
+}
+.tetris-side-stats b {
+  font-size: 24px;
+  color: #f5f7ff;
+  letter-spacing: 0;
+}
+.tetris-side-stats small {
+  font-size: 10px;
+  line-height: 1.9;
+  letter-spacing: 0;
+  color: #b9c4df;
+}
+.tetris-board-wrap .game-overlay {
+  border-radius: 18px;
+}
+.tetris-game .game-help {
+  max-width: 620px;
+  margin: 12px auto;
+}
+@media (max-width: 600px) {
+  .tetris-board-wrap {
+    gap: 7px;
+    padding: 8px;
+    margin: 10px auto;
+    width: 100%;
+    border-radius: 12px;
+  }
+  .tetris-board-wrap canvas {
+    width: min(68vw, 280px);
+  }
+  .tetris-next,
+  .tetris-side-stats {
+    min-width: 58px;
+    padding: 7px 5px;
+    font-size: 8px;
+    gap: 6px;
+  }
+  .tetris-side-stats b {
+    font-size: 18px;
+  }
+  .tetris-side-stats small {
+    font-size: 8px;
+    line-height: 1.65;
+  }
+  .tetris-next i {
+    width: 22px;
+    height: 22px;
+  }
+  .tetris-game .game-controls {
+    gap: 12px;
+  }
 }
 
 /* Space Invaders e Asteroids */
-.shooter-stage{position:relative;width:min(100%,800px);margin:18px auto 12px;overflow:hidden;border:1px solid #2a3966;border-radius:16px;background:#050817;box-shadow:0 18px 55px #0007}
-.shooter-stage canvas{display:block;width:100%;height:auto;aspect-ratio:4/3}
-.shooter-stage .game-overlay{border-radius:16px}
-.shooter-controls{display:flex;align-items:center;justify-content:center;gap:14px}
-.shooter-controls .shooter-fire,.shooter-controls>button{min-height:54px;padding:12px 20px;border:1px solid #416d9c;border-radius:12px;background:#102340;color:#8cecff;font-weight:800;touch-action:none}
-.shooter-controls .shooter-fire{border-color:#a64b78;background:#35152d;color:#ff8fba}
-@media(max-width:600px){.shooter-stage{margin:10px auto;border-radius:10px}.shooter-controls{gap:8px;flex-wrap:wrap}.shooter-controls .shooter-fire,.shooter-controls>button{min-height:52px;padding:10px 14px;font-size:11px}}
+.shooter-stage {
+  position: relative;
+  width: min(100%, 800px);
+  margin: 18px auto 12px;
+  overflow: hidden;
+  border: 1px solid #2a3966;
+  border-radius: 16px;
+  background: #050817;
+  box-shadow: 0 18px 55px #0007;
+}
+.shooter-stage canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4/3;
+}
+.shooter-stage .game-overlay {
+  border-radius: 16px;
+}
+.shooter-controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+}
+.shooter-controls .shooter-fire,
+.shooter-controls > button {
+  min-height: 54px;
+  padding: 12px 20px;
+  border: 1px solid #416d9c;
+  border-radius: 12px;
+  background: #102340;
+  color: #8cecff;
+  font-weight: 800;
+  touch-action: none;
+}
+.shooter-controls .shooter-fire {
+  border-color: #a64b78;
+  background: #35152d;
+  color: #ff8fba;
+}
+@media (max-width: 600px) {
+  .shooter-stage {
+    margin: 10px auto;
+    border-radius: 10px;
+  }
+  .shooter-controls {
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .shooter-controls .shooter-fire,
+  .shooter-controls > button {
+    min-height: 52px;
+    padding: 10px 14px;
+    font-size: 11px;
+  }
+}
 
 /* Bomber Arena local para até quatro jogadores */
-.bomber-stage{position:relative;width:min(100%,600px);margin:18px auto 10px;overflow:hidden;border:1px solid #2a3966;border-radius:14px;background:#294f32;box-shadow:0 18px 55px #0007}
-.bomber-stage canvas{display:block;width:100%;height:auto;aspect-ratio:15/13}
-.bomber-stage .game-overlay{border-radius:14px}
-.bomber-player-select{display:flex;align-items:center;justify-content:center;gap:10px;margin:12px 0;color:#b9c7e8;font-size:11px;font-weight:800;letter-spacing:.1em}
-.bomber-player-select select{padding:9px 12px;border:1px solid #42598b;border-radius:8px;background:#101a31;color:#fff}
-.bomber-player-legend{display:flex;justify-content:center;gap:18px;flex-wrap:wrap;margin:12px auto;color:#c4cce0;font-size:10px;letter-spacing:.08em}
-.bomber-player-legend span{display:flex;align-items:center;gap:6px}
-.bomber-player-legend i{display:inline-block;width:9px;height:9px;border-radius:50%;box-shadow:0 0 10px currentColor}
-.bomber-controls{display:flex;align-items:center;justify-content:center;gap:20px}
-.bomber-controls .bomber-bomb{min-height:58px;padding:12px 20px;border:1px solid #a64b78;border-radius:12px;background:#35152d;color:#ff8fba;font-weight:900;touch-action:manipulation}
-@media(max-width:600px){.bomber-stage{margin:10px auto;border-radius:9px}.bomber-player-legend{gap:9px;font-size:8px}.bomber-controls{gap:10px}.bomber-controls .bomber-bomb{min-height:54px;padding:10px 14px;font-size:11px}}
+.bomber-stage {
+  position: relative;
+  width: min(100%, 600px);
+  margin: 18px auto 10px;
+  overflow: hidden;
+  border: 1px solid #2a3966;
+  border-radius: 14px;
+  background: #294f32;
+  box-shadow: 0 18px 55px #0007;
+}
+.bomber-stage canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 15/13;
+}
+.bomber-stage .game-overlay {
+  border-radius: 14px;
+}
+.bomber-player-select {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin: 12px 0;
+  color: #b9c7e8;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+}
+.bomber-player-select select {
+  padding: 9px 12px;
+  border: 1px solid #42598b;
+  border-radius: 8px;
+  background: #101a31;
+  color: #fff;
+}
+.bomber-player-legend {
+  display: flex;
+  justify-content: center;
+  gap: 18px;
+  flex-wrap: wrap;
+  margin: 12px auto;
+  color: #c4cce0;
+  font-size: 10px;
+  letter-spacing: 0.08em;
+}
+.bomber-player-legend span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.bomber-player-legend i {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  box-shadow: 0 0 10px currentColor;
+}
+.bomber-controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+}
+.bomber-controls .bomber-bomb {
+  min-height: 58px;
+  padding: 12px 20px;
+  border: 1px solid #a64b78;
+  border-radius: 12px;
+  background: #35152d;
+  color: #ff8fba;
+  font-weight: 900;
+  touch-action: manipulation;
+}
+@media (max-width: 600px) {
+  .bomber-stage {
+    margin: 10px auto;
+    border-radius: 9px;
+  }
+  .bomber-player-legend {
+    gap: 9px;
+    font-size: 8px;
+  }
+  .bomber-controls {
+    gap: 10px;
+  }
+  .bomber-controls .bomber-bomb {
+    min-height: 54px;
+    padding: 10px 14px;
+    font-size: 11px;
+  }
+}
 
 /* Prévia real da próxima peça do Tetris */
-.tetris-next canvas{width:112px!important;height:112px!important;aspect-ratio:1!important;margin:4px auto 0;border:1px solid #26365f!important;border-radius:9px;background:#070a17;box-shadow:inset 0 0 18px #4c6fff18}
-@media(max-width:600px){.tetris-next canvas{width:76px!important;height:76px!important}}
+.tetris-next canvas {
+  width: 112px !important;
+  height: 112px !important;
+  aspect-ratio: 1 !important;
+  margin: 4px auto 0;
+  border: 1px solid #26365f !important;
+  border-radius: 9px;
+  background: #070a17;
+  box-shadow: inset 0 0 18px #4c6fff18;
+}
+@media (max-width: 600px) {
+  .tetris-next canvas {
+    width: 76px !important;
+    height: 76px !important;
+  }
+}

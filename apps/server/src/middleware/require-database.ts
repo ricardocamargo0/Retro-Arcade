@@ -1,3 +1,7 @@
+/**
+ * RESPONSABILIDADE: Middleware de banco. Impede operações persistentes quando o banco não está disponível.
+ */
+
 import type { NextFunction, Request, Response } from 'express'
 import { databaseStatus } from '../lib/prisma.js'
 

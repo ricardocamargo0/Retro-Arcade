@@ -1,3 +1,7 @@
+/**
+ * RESPONSABILIDADE: Rotas sociais. Buscam usuários e criam/atualizam solicitações de amizade.
+ */
+
 import { Router } from 'express'
 import { z } from 'zod'
 import { prisma } from '../lib/prisma.js'

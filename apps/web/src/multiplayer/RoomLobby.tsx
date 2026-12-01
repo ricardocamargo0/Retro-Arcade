@@ -1,3 +1,7 @@
+/**
+ * RESPONSABILIDADE: Lobby multiplayer. Mantém conexão Socket.IO, lista de salas, convites, presença e início da partida.
+ */
+
 import { useEffect, useRef, useState } from 'react'
 import { io, type Socket } from 'socket.io-client'
 import type { RoomSummary } from '@retro-arcade/shared'

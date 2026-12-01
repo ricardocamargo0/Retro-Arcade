@@ -1,3 +1,7 @@
+/**
+ * RESPONSABILIDADE: Camada HTTP do frontend. Centraliza URL da API, envio de credenciais, erros e tipos de resposta.
+ */
+
 const API_BASE = (import.meta.env.VITE_API_URL ?? '').replace(/\/$/, '')
 
 export class ApiError extends Error {

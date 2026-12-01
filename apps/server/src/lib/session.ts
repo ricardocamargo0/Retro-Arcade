@@ -1,3 +1,7 @@
+/**
+ * RESPONSABILIDADE: Sessões e tokens. Separa tokens HTTP e Socket.IO, valida finalidade e gerencia cookie HttpOnly.
+ */
+
 import './env.js'
 import jwt from 'jsonwebtoken'
 import type { CookieOptions, Response } from 'express'
@@ -11,6 +15,8 @@ function secret(): string {
   return value
 }
 
+// O campo purpose impede que um token temporário de socket seja aceito como sessão HTTP.
+// A finalidade impede que um token temporário do socket seja aceito como sessão HTTP.
 function readToken(token: string, purpose?: 'socket'): string | null {
   try {
     const payload = jwt.verify(token, secret(), { issuer: 'retro-arcade' })

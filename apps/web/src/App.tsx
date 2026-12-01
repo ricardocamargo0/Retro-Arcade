@@ -1,3 +1,7 @@
+/**
+ * RESPONSABILIDADE: Componente raiz da aplicação. Coordena navegação, autenticação, rankings, catálogo e abertura dos jogos.
+ */
+
 import { useEffect, useMemo, useState } from 'react'
 import { GAME_CATALOG } from '@retro-arcade/shared'
 import { AuthPanel } from './AuthPanel'
@@ -40,12 +44,24 @@ const filters: { id: Filter; label: string }[] = [
   { id: 'available', label: 'Em breve' },
 ]
 
+// O componente raiz coordena a navegação. Os jogos e páginas ficam em componentes separados.
+// Componente raiz: centraliza navegação e escolhe qual página ou jogo será exibido.
 function App() {
   const [filter, setFilter] = useState<Filter>('all')
   const [search, setSearch] = useState('')
   const [notice, setNotice] = useState('')
   const [activeNav, setActiveNav] = useState('Início')
-  const [activeGame, setActiveGame] = useState<'snake' | 'pong' | 'maze-chaser' | 'breakout' | 'tetris' | 'space-invaders' | 'asteroids' | 'bomber-arena' | null>(null)
+  const [activeGame, setActiveGame] = useState<
+    | 'snake'
+    | 'pong'
+    | 'maze-chaser'
+    | 'breakout'
+    | 'tetris'
+    | 'space-invaders'
+    | 'asteroids'
+    | 'bomber-arena'
+    | null
+  >(null)
   const [user, setUser] = useState<AuthUser | null>(null)
   const [authOpen, setAuthOpen] = useState(false)
   const [leaderboard, setLeaderboard] = useState<LeaderboardEntry[]>([])
@@ -71,6 +87,8 @@ function App() {
       .catch(() => setPongLeaderboard([]))
   }, [activeNav])
 
+  // O recorde local continua disponível para visitantes; persistência no ranking exige login.
+  // Visitantes mantêm o recorde local; salvar no ranking exige uma conta autenticada.
   const saveSnakeScore = async (score: number) => {
     if (!user) {
       showNotice(
@@ -95,6 +113,8 @@ function App() {
     }
   }
 
+  // O catálogo é filtrado por modo e texto de busca sem alterar a lista original compartilhada.
+  // Filtra o catálogo compartilhado sem modificar a lista original de jogos.
   const games = useMemo(
     () =>
       GAME_CATALOG.filter((game) => {
@@ -439,18 +459,98 @@ function App() {
                     key={game.id}
                     style={{ animationDelay: `${index * 55}ms` }}
                     onClick={() => {
-                      if (['snake', 'pong', 'maze-chaser', 'breakout', 'tetris', 'space-invaders', 'asteroids', 'bomber-arena'].includes(game.id)) setActiveGame(game.id as 'snake' | 'pong' | 'maze-chaser' | 'breakout' | 'tetris' | 'space-invaders' | 'asteroids' | 'bomber-arena')
+                      if (
+                        [
+                          'snake',
+                          'pong',
+                          'maze-chaser',
+                          'breakout',
+                          'tetris',
+                          'space-invaders',
+                          'asteroids',
+                          'bomber-arena',
+                        ].includes(game.id)
+                      )
+                        setActiveGame(
+                          game.id as
+                            | 'snake'
+                            | 'pong'
+                            | 'maze-chaser'
+                            | 'breakout'
+                            | 'tetris'
+                            | 'space-invaders'
+                            | 'asteroids'
+                            | 'bomber-arena',
+                        )
                     }}
                     onKeyDown={(event) => {
                       if (
                         (event.key === 'Enter' || event.key === ' ') &&
-                        ['snake', 'pong', 'maze-chaser', 'breakout', 'tetris', 'space-invaders', 'asteroids', 'bomber-arena'].includes(game.id)
+                        [
+                          'snake',
+                          'pong',
+                          'maze-chaser',
+                          'breakout',
+                          'tetris',
+                          'space-invaders',
+                          'asteroids',
+                          'bomber-arena',
+                        ].includes(game.id)
                       )
-                        setActiveGame(game.id as 'snake' | 'pong' | 'maze-chaser' | 'breakout' | 'tetris' | 'space-invaders' | 'asteroids' | 'bomber-arena')
+                        setActiveGame(
+                          game.id as
+                            | 'snake'
+                            | 'pong'
+                            | 'maze-chaser'
+                            | 'breakout'
+                            | 'tetris'
+                            | 'space-invaders'
+                            | 'asteroids'
+                            | 'bomber-arena',
+                        )
                     }}
-                    role={['snake', 'pong', 'maze-chaser', 'breakout', 'tetris', 'space-invaders', 'asteroids', 'bomber-arena'].includes(game.id) ? 'button' : undefined}
-                    tabIndex={['snake', 'pong', 'maze-chaser', 'breakout', 'tetris', 'space-invaders', 'asteroids', 'bomber-arena'].includes(game.id) ? 0 : undefined}
-                    aria-label={['snake', 'pong', 'maze-chaser', 'breakout', 'tetris', 'space-invaders', 'asteroids', 'bomber-arena'].includes(game.id) ? `Jogar ${game.title}` : undefined}
+                    role={
+                      [
+                        'snake',
+                        'pong',
+                        'maze-chaser',
+                        'breakout',
+                        'tetris',
+                        'space-invaders',
+                        'asteroids',
+                        'bomber-arena',
+                      ].includes(game.id)
+                        ? 'button'
+                        : undefined
+                    }
+                    tabIndex={
+                      [
+                        'snake',
+                        'pong',
+                        'maze-chaser',
+                        'breakout',
+                        'tetris',
+                        'space-invaders',
+                        'asteroids',
+                        'bomber-arena',
+                      ].includes(game.id)
+                        ? 0
+                        : undefined
+                    }
+                    aria-label={
+                      [
+                        'snake',
+                        'pong',
+                        'maze-chaser',
+                        'breakout',
+                        'tetris',
+                        'space-invaders',
+                        'asteroids',
+                        'bomber-arena',
+                      ].includes(game.id)
+                        ? `Jogar ${game.title}`
+                        : undefined
+                    }
                   >
                     <div className="game-art">
                       <span className="game-genre">{visual.genre}</span>

@@ -1,3 +1,7 @@
+/**
+ * RESPONSABILIDADE: Base comum para jogos. Define ciclo de vida, interfaces de runtime, direções e utilitários de grade.
+ */
+
 export type GameRuntimeState = 'ready' | 'running' | 'paused' | 'finished'
 
 export interface GameRuntimeContext {

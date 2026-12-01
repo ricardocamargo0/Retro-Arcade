@@ -1,3 +1,7 @@
+/**
+ * RESPONSABILIDADE: Perfil público. Consulta e apresenta informações que podem ser vistas por outros jogadores.
+ */
+
 import { useEffect, useState } from 'react'
 import { getProfileAchievements } from '@retro-arcade/shared'
 import { apiRequest, type PublicProfileResponse } from './lib/api'

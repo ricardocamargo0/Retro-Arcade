@@ -1,3 +1,7 @@
+/**
+ * RESPONSABILIDADE: Tela social. Busca jogadores e apresenta solicitações e amizades do usuário autenticado.
+ */
+
 import { useEffect, useState } from 'react'
 import { apiRequest, type AuthUser } from './lib/api'
 

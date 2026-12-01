@@ -1,3 +1,7 @@
+/**
+ * RESPONSABILIDADE: Contratos compartilhados. Define tipos de jogos, salas, jogadores e o catálogo utilizado pelo frontend.
+ */
+
 export type GameMode = 'single-player' | 'multiplayer'
 export type RoomVisibility = 'public' | 'private'
 export type PlayerStatus = 'connected' | 'disconnected'

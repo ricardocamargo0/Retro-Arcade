@@ -1,3 +1,7 @@
+/**
+ * RESPONSABILIDADE: Pong local. Implementa física simples da bola, raquetes, colisões, placar e controles locais.
+ */
+
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { HorizontalTouchControls } from './GameTouchControls'
 

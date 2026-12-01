@@ -1,68 +1,92 @@
 # Retro Arcade
 
-Uma plataforma de jogos retrô para navegador, com interface responsiva, partidas solo e multiplayer online.
+Uma plataforma de jogos retrô para navegador. O projeto reúne jogos clássicos, perfil de jogador, recordes, amizades e partidas multiplayer.
 
-## Funcionalidades
+> Este repositório é um projeto de estudo e evolução contínua. A documentação foi escrita para que outra pessoa consiga entender a estrutura, executar a aplicação e acompanhar o raciocínio por trás do código.
 
-- Catálogo com oito jogos planejados, busca e filtros por modo de jogo.
-- **Snake:** jogo solo com recorde local e envio de pontuação para o ranking quando o jogador está autenticado.
-- **Pong local:** escolha entre jogar contra o bot ou contra outra pessoa no mesmo dispositivo.
-- **Pong online:** crie salas p�blicas ou privadas, entre por c�digo e jogue com outra pessoa em tempo real; ap�s a partida, ambos podem concordar em jogar uma revanche.
-- Lobby multiplayer com lista de salas p�blicas, limite de dois jogadores por sala, c�digo de convite para salas privadas e aviso quando o advers�rio abandona a partida.
-- Cadastro e login de usuários.
-- Ranking global de Snake para pontua��es salvas.
-- Hist�rico de at� 20 partidas de Pong online para usu�rios autenticados, dispon�vel pela API no endpoint /api/matches/me.
-- Perfil do jogador com estatísticas de partidas, pontuação acumulada e conquistas iniciais (Fase 5 em andamento).
-- Navegação interna entre as seções, sem recarregar a página.
-- Layout adaptado para desktop e dispositivos móveis.
+## O que a aplicação oferece
 
-> O catálogo também apresenta jogos em desenvolvimento ou planejados. No momento, Snake e Pong são os jogos jogáveis integrados à interface.
+- Catálogo de jogos com busca e filtros.
+- Jogos clássicos implementados em React, TypeScript e Canvas.
+- Cadastro, login e sessão protegida por cookie HttpOnly.
+- Recordes e rankings de jogadores.
+- Perfil privado e perfil público.
+- Solicitações de amizade.
+- Lobby para salas públicas e privadas.
+- Pong online com comunicação direta entre navegadores via WebRTC.
+- Bomber Arena local para até quatro jogadores no mesmo dispositivo.
+- Interface responsiva para desktop e celular.
 
 ## Tecnologias
 
-- **Frontend:** React 19, TypeScript e Vite.
-- **Backend:** Node.js, Express 5 e Socket.IO.
-- **Banco de dados:** PostgreSQL, Prisma ORM e Neon.
-- **Validação:** Zod.
-- **Monorepo:** npm workspaces.
-- **Hospedagem:** Render (frontend estático e API).
+| Área        | Tecnologias                                       | Uso no projeto                                      |
+| ----------- | ------------------------------------------------- | --------------------------------------------------- |
+| Interface   | React 19, TypeScript                              | Componentes, telas, estados e regras da interface   |
+| Build       | Vite                                              | Desenvolvimento e geração dos arquivos de produção  |
+| API         | Node.js, Express 5                                | Endpoints HTTP e eventos multiplayer                |
+| Comunicação | Socket.IO, WebRTC                                 | Salas, sinalização e comunicação P2P                |
+| Banco       | PostgreSQL, Prisma ORM, Neon                      | Usuários, recordes, partidas e amizades             |
+| Validação   | Zod                                               | Validação dos dados recebidos pela API              |
+| Segurança   | bcrypt, JWT, cookies HttpOnly, Helmet, rate limit | Senhas, sessões, cabeçalhos e proteção contra abuso |
+| Organização | npm workspaces                                    | Monorepo com aplicações e pacotes compartilhados    |
+| Hospedagem  | Render                                            | Frontend e API                                      |
+
+## Estrutura de pastas
+
+```text
+apps/
+  web/                  # Aplicação React: telas, catálogo e jogos
+    src/
+      games/            # Implementações dos jogos e controles
+      lib/              # Comunicação HTTP com a API
+      multiplayer/      # Lobby e conexão WebRTC P2P
+  server/               # API Express e servidor Socket.IO
+    src/
+      lib/              # Ambiente, Prisma e sessões
+      middleware/       # Autenticação e verificação do banco
+      multiplayer/      # Gerenciamento das salas
+      routes/           # Rotas HTTP
+packages/
+  shared/               # Tipos, catálogo e regras compartilhadas
+  game-engine/          # Contratos e utilitários para jogos
+prisma/
+  schema.prisma         # Modelo de dados
+  migrations/           # Histórico versionado de alterações do banco
+docs/                   # Arquitetura, fases, decisões e guia de estudos
+```
 
 ## Requisitos
 
 - Node.js 22 ou superior.
 - npm 10 ou superior.
-- PostgreSQL para habilitar autenticação, persistência de pontuações e ranking no ambiente local.
+- PostgreSQL para executar localmente os recursos que dependem de persistência.
 
-## Instalação
+## Como executar localmente
 
-Na raiz do projeto:
+1. Instale as dependências na raiz:
 
 ```bash
 npm install
 ```
 
-Copie o arquivo de exemplo e configure as variáveis de ambiente:
+2. Crie o arquivo de ambiente a partir do exemplo:
 
 ```bash
 cp .env.example .env
 ```
 
-Preencha pelo menos:
+3. Preencha as variáveis necessárias no arquivo `.env`:
 
-| Variável        | Descrição                                                                   |
-| --------------- | --------------------------------------------------------------------------- |
-| `PORT`          | Porta da API (padrão: `4000`).                                              |
-| `CLIENT_ORIGIN` | Origem permitida do frontend (local: `http://localhost:5174`).              |
-| `DATABASE_URL`  | URL de conexão do PostgreSQL.                                               |
-| `DIRECT_URL`    | Conexão direta do PostgreSQL, quando exigida pelo provedor/migrações.       |
-| `JWT_SECRET`    | Segredo forte para assinatura dos tokens.                                   |
-| `VITE_API_URL`  | URL pública da API; deixe vazia no desenvolvimento local com proxy do Vite. |
+| Variável        | Finalidade                                                        |
+| --------------- | ----------------------------------------------------------------- |
+| `PORT`          | Porta HTTP da API (padrão 4000)                                   |
+| `CLIENT_ORIGIN` | Origem autorizada do frontend (local: http://localhost:5174)      |
+| `DATABASE_URL`  | URL de conexão PostgreSQL                                         |
+| `DIRECT_URL`    | Conexão direta usada pelo Prisma quando necessário                |
+| `JWT_SECRET`    | Segredo forte para assinar tokens                                 |
+| `VITE_API_URL`  | URL pública da API; pode ficar vazia no desenvolvimento com proxy |
 
-Não compartilhe nem versione arquivos `.env` com credenciais reais.
-
-## Desenvolvimento
-
-Inicie frontend e API juntos:
+4. Gere o Prisma Client e inicie os serviços:
 
 ```bash
 npm run dev
@@ -72,76 +96,51 @@ Endereços locais padrão:
 
 - Frontend: http://localhost:5174
 - API: http://localhost:4000
-- Health check: http://localhost:4000/api/health
+- Verificação da API: http://localhost:4000/api/health
 
-Também é possível iniciar cada workspace separadamente:
+Nunca coloque credenciais reais em arquivos versionados. O arquivo `.env` deve permanecer fora do Git.
 
-```bash
-npm run dev:web
-npm run dev:server
-```
+## Comandos úteis
 
-## Scripts úteis
+| Comando                | O que faz                       |
+| ---------------------- | ------------------------------- |
+| `npm run dev`          | Inicia frontend e API           |
+| `npm run dev:web`      | Inicia somente o frontend       |
+| `npm run dev:server`   | Inicia somente a API            |
+| `npm run build`        | Compila todos os workspaces     |
+| `npm run typecheck`    | Verifica os tipos TypeScript    |
+| `npm run lint`         | Executa o lint configurado      |
+| `npm test`             | Executa os testes automatizados |
+| `npm run format:check` | Verifica a formatação           |
+| `npm run db:generate`  | Gera o Prisma Client            |
 
-| Comando               | Finalidade                                                 |
-| --------------------- | ---------------------------------------------------------- |
-| `npm run build`       | Compila os pacotes compartilhados, frontend e API.         |
-| `npm run typecheck`   | Executa as verificações de tipos TypeScript.               |
-| `npm run lint`        | Verifica a formatação do código.                           |
-| `npm run format`      | Formata os arquivos com Prettier.                          |
-| `npm run db:generate` | Gera o Prisma Client.                                      |
-| `npm run db:migrate`  | Cria/aplica migrações no ambiente de desenvolvimento.      |
-| `npm run db:deploy`   | Aplica migrações já existentes no ambiente de implantação. |
+> Os comandos `db:migrate` e `db:deploy` alteram a estrutura do banco. Execute-os somente no ambiente correto e após revisar a migração.
 
-## Multiplayer online
+## Multiplayer: como funciona
 
-O multiplayer usa Socket.IO. O servidor é autoritativo para a simulação do Pong: os clientes enviam apenas a direção das raquetes e recebem o estado atualizado da partida.
+O Socket.IO cuida da autenticação do socket, presença, criação/entrada/saída de salas, convites e sinalização para estabelecer a conexão WebRTC.
 
-Eventos atuais:
+Depois que a conexão P2P é estabelecida, o tráfego de jogo do Pong segue diretamente entre os navegadores por DataChannels. No fluxo atual, quem cria a sala atua como host da simulação. Os resultados enviados pelos dois jogadores são comparados pela API antes de serem persistidos.
 
-- Cliente → servidor: `room:list`, `room:create`, `room:join`, `room:leave`, `pong:ready`, `pong:input`.
-- Servidor → cliente: `server:ready`, `room:list:update`, `room:joined`, `room:updated`, `pong:state`.
+Limitações importantes:
 
-As salas são mantidas em memória. Portanto, são encerradas quando a API reinicia ou entra em suspensão. A implementação atual pressupõe uma única instância da API; escalar horizontalmente exige armazenamento compartilhado e configuração apropriada do Socket.IO.
+- STUN ajuda a descobrir caminhos de conexão, mas algumas redes exigem TURN.
+- O host ainda controla a simulação; a conferência dos resultados não elimina totalmente a possibilidade de trapaça.
+- O gerenciamento das salas é mantido em memória. A API multiplayer deve operar em uma única instância até que exista armazenamento compartilhado.
 
-## Estrutura do projeto
+## Por onde estudar
 
-```text
-apps/
-  server/       API Express, autenticação, Prisma e salas multiplayer
-  web/          Interface React, catálogo e jogos
-packages/
-  game-engine/  Motor compartilhado dos jogos
-  shared/       Tipos e contratos compartilhados
-prisma/         Schema e migrações do banco
-docs/           Arquitetura, roadmap e fases do projeto
-```
+1. Comece por [Guia de estudos](docs/GUIA-DO-ESTUDANTE.md).
+2. Consulte [Estrutura detalhada](docs/ESTRUTURA-DO-PROJETO.md) para localizar cada responsabilidade.
+3. Leia [Arquitetura](docs/ARCHITECTURE.md) para entender a comunicação entre frontend, API, banco e multiplayer.
+4. Veja [Roadmap](docs/ROADMAP.md) e os documentos de fase para acompanhar a evolução.
 
-## Implantação
+## Princípios adotados
 
-O projeto possui configuração de serviços Render em `render.yaml`, com frontend estático e API. Configure no painel do provedor as variáveis e os recursos PostgreSQL necessários antes de sincronizar ou implantar o Blueprint.
-
-O endpoint `/api/health` permite verificar a disponibilidade da API e a conexão com o banco.
-
-## Documentação
-
-- [Arquitetura](docs/ARCHITECTURE.md)
-- [Roadmap](docs/ROADMAP.md)
-- [Fase 3](docs/PHASE-3.md)
-- [Fase 4 — Salas e multiplayer online](docs/PHASE-4.md)
-- [Fase 5 — Perfil, rankings e conquistas](docs/PHASE-5.md)
-
-## Próximos passos
-
-- Persistir resultados do Pong e associá-los às contas.
-- Implementar rematch, reconexão e expiração automática de salas.
-- Reforçar limites e proteção contra abuso nos eventos multiplayer.
-- Evoluir os demais jogos do catálogo.
-- Validar partidas online em múltiplos dispositivos e em produção.
-
-## Princípios
-
-- Visitantes podem jogar sem criar conta.
-- O servidor controla a física e o resultado das partidas online.
-- Cada jogo deve permanecer modular e independente.
-- Somente assets originais ou devidamente licenciados devem ser utilizados.
+- Cada jogo deve ter sua implementação isolada.
+- Tipos e contratos compartilhados ficam em um pacote próprio.
+- Dados enviados pelo navegador precisam ser validados no servidor.
+- Visitantes podem experimentar os jogos sem criar conta.
+- Senhas e credenciais nunca devem ser armazenadas em texto puro.
+- Alterações no banco devem ser feitas por migrações revisadas.
+- Só devem ser utilizados recursos gráficos originais ou devidamente licenciados.

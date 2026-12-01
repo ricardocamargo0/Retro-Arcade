@@ -1,3 +1,7 @@
+/**
+ * RESPONSABILIDADE: Middleware de autenticação. Confere a sessão antes de liberar uma rota protegida.
+ */
+
 import type { NextFunction, Request, Response } from 'express'
 import { SESSION_COOKIE, readSessionToken } from '../lib/session.js'
 

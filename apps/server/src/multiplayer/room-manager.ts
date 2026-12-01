@@ -1,3 +1,7 @@
+/**
+ * RESPONSABILIDADE: Gerenciador de salas em memória. Controla criação, entrada, saída, limites, códigos e expiração.
+ */
+
 import { randomBytes, randomUUID } from 'node:crypto'
 import type { RoomSummary, RoomVisibility } from '@retro-arcade/shared'
 
@@ -44,6 +48,11 @@ function cleanName(value: unknown): string {
   return name || 'Visitante'
 }
 
+// Mantém dois índices em memória: salas por ID e sala atual de cada socket.
+// Isso permite localizar rapidamente o jogador quando ele envia um evento ou desconecta.
+// Mantém dois índices em memória: salas por ID e sala atual de cada socket.
+// Isso permite localizar rapidamente o jogador quando ele envia um evento ou desconecta.
+// Dois índices em memória permitem localizar salas por ID e a sala atual de cada socket.
 export class RoomManager {
   private readonly rooms = new Map<string, ManagedRoom>()
   private readonly socketRooms = new Map<string, string>()
@@ -59,6 +68,7 @@ export class RoomManager {
     }
   }
 
+  // Remove salas expiradas e limpa também o índice de sockets para evitar referências órfãs.
   cleanupExpiredRooms(now = Date.now()): string[] {
     const expiredRoomIds: string[] = []
     for (const [roomId, room] of this.rooms) {
@@ -79,6 +89,7 @@ export class RoomManager {
       .map((room) => this.summary(room))
   }
 
+  // O criador entra como anfitrião e ocupa o lado esquerdo da partida.
   createRoom(
     socketId: string,
     visibility: RoomVisibility,
@@ -116,6 +127,7 @@ export class RoomManager {
     return { room: this.summary(room), player }
   }
 
+  // A entrada só é aceita enquanto a sala aguarda o segundo participante.
   joinRoom(
     socketId: string,
     codeValue: unknown,
@@ -156,6 +168,7 @@ export class RoomManager {
     return room ? this.summary(room) : undefined
   }
 
+  // Ao sair, encerra salas vazias ou transfere o papel de anfitrião para quem permaneceu.
   leaveRoom(socketId: string): ManagedRoom | undefined {
     const roomId = this.socketRooms.get(socketId)
     if (!roomId) return undefined

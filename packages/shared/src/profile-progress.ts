@@ -1,3 +1,7 @@
+/**
+ * RESPONSABILIDADE: Regras puras de progresso. Calcula resumo e conquistas sem depender da interface ou do banco.
+ */
+
 export type ProfileSummary = {
   totalMatches: number
   totalPoints: number

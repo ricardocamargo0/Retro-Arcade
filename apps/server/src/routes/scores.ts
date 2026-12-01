@@ -1,3 +1,7 @@
+/**
+ * RESPONSABILIDADE: Rotas de pontuação. Validam e registram recordes e disponibilizam rankings.
+ */
+
 import { Router } from 'express'
 import { z } from 'zod'
 import { rateLimit } from 'express-rate-limit'

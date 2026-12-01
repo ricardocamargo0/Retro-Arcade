@@ -1,3 +1,7 @@
+/**
+ * RESPONSABILIDADE: Perfil privado. Exibe dados e estatísticas do jogador e consulta seu histórico.
+ */
+
 import { useEffect, useState } from 'react'
 import { getProfileAchievements } from '@retro-arcade/shared'
 import {

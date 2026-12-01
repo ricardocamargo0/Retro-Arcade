@@ -1,3 +1,7 @@
+/**
+ * RESPONSABILIDADE: Inicialização do backend. Configura Express, HTTP, Socket.IO, segurança, rotas e eventos de sala/partida.
+ */
+
 import './lib/env.js'
 import cors from 'cors'
 import cookieParser from 'cookie-parser'
@@ -27,6 +31,8 @@ const corsOptions: cors.CorsOptions = {
   methods: ['GET', 'POST', 'OPTIONS'],
 }
 
+// Camada HTTP: cabeçalhos seguros, CORS, limite de JSON e cookies são configurados antes das rotas.
+// Middlewares HTTP aplicados antes das rotas: cabeçalhos, CORS, JSON e cookies.
 app.use(helmet())
 app.use(cors(corsOptions))
 app.use(express.json({ limit: '32kb' }))
@@ -71,6 +77,8 @@ app.use('/api', matchRoutes)
 app.use('/api', scoreRoutes)
 app.use('/api', friendRoutes)
 
+// Socket.IO é usado para presença, salas e sinalização; o estado do jogo P2P não passa por aqui.
+// Socket.IO coordena salas e sinalização; os pacotes frequentes do jogo seguem por WebRTC.
 const io = new Server(httpServer, { cors: corsOptions })
 io.use((socket, next) => {
   const socketToken = socket.handshake.auth?.token
@@ -125,6 +133,8 @@ const roomCleanupTimer = setInterval(() => {
 }, 60_000)
 roomCleanupTimer.unref()
 
+// Persiste apenas após receber relatórios finais iguais dos dois clientes (ver evento pong:result).
+// Persiste o resultado depois da conferência dos relatórios enviados pelos dois participantes.
 async function persistPongResult(roomId: string, snapshot: PongSnapshot): Promise<void> {
   if (savedMatches.has(roomId) || savingMatches.has(roomId)) return
   const room = roomManager.getRoomById(roomId)
@@ -199,6 +209,8 @@ function publishRoom(roomId: string): void {
   io.to(roomId).emit('room:updated', roomSnapshot(roomId))
 }
 
+// A partir daqui são tratados os eventos em tempo real enviados por cada navegador conectado.
+// Eventos em tempo real de cada navegador conectado: salas, convites e partidas.
 io.on('connection', (socket) => {
   if (socket.data.userId) socket.join('user:' + socket.data.userId)
   socket.emit('server:ready', { socketId: socket.id })

@@ -1,3 +1,7 @@
+/**
+ * RESPONSABILIDADE: Interface de autenticação. Recebe os dados do formulário e comunica login/cadastro/logout à API.
+ */
+
 import { useState, type FormEvent } from 'react'
 import { apiRequest, type AuthUser } from './lib/api'
 

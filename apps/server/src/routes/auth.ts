@@ -1,3 +1,7 @@
+/**
+ * RESPONSABILIDADE: Rotas de autenticação. Validam cadastro/login, protegem tentativas e gerenciam a sessão do usuário.
+ */
+
 import { Router } from 'express'
 import bcrypt from 'bcryptjs'
 import { z } from 'zod'
